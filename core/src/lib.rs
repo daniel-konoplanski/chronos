@@ -2,9 +2,12 @@
 //!
 //! - [`protocol`]: pure request builders and reply parsers (documented in docs/protocol.md)
 //! - [`session`]: I/O for one opened HID interface
+//! - [`monitor`]: background threads that find interfaces and keep the latest status
 
 pub mod model;
+pub mod monitor;
 pub mod protocol;
 pub mod session;
 
 pub use model::{FirmwareVersion, MouseStatus, Protocol, Reading};
+pub use monitor::{Config, InterfaceInfo, Monitor, list_interfaces};
