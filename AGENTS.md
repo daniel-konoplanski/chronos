@@ -27,7 +27,7 @@ chronos/
 
 ### Interface between Rust and C#: keep it small and poll-based
 
-Defined in `core/src/ffi.rs` (ABI version 1):
+Defined in `core/src/ffi.rs` (ABI version 2):
 
 ```rust
 #[repr(C)]
@@ -43,7 +43,8 @@ pub struct KcDevice {               // 16 bytes, align 8
 
 kc_abi_version() -> u32                                             // check before anything else
 kc_start(poll_interval_secs: u32) -> *mut KcMonitor                 // 0 = default 60 s; null on failure
-kc_snapshot(monitor, out: *mut KcDevice, capacity: usize) -> isize  // total count (may exceed capacity) or -1
+kc_snapshot(monitor, out: *mut KcDevice, capacity: usize) -> isize  // mice that answered at least once; total count (may exceed capacity) or -1
+kc_interface_count(monitor) -> isize                                // plugged-in receivers/wired mice, answered or not; -1 on error
 kc_stop(monitor)                                                    // stop threads, free handle (≈1 s)
 ```
 

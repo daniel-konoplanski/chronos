@@ -125,6 +125,12 @@ impl Monitor {
         list
     }
 
+    /// Returns how many mouse interfaces (receivers or mice on cable) are plugged in and open,
+    /// including those whose mouse hasn't answered yet.
+    pub fn interface_count(&self) -> usize {
+        lock(&self.state).len()
+    }
+
     /// Stops all threads and waits for them. Takes at most about one HID read timeout.
     pub fn stop(mut self) {
         self.shutdown();

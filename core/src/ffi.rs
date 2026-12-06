@@ -11,7 +11,7 @@ use crate::monitor::{Config, Monitor};
 
 /// Bumped whenever `KcDevice` or a function signature changes.
 /// C# checks it with `kc_abi_version()` before using anything else.
-pub const KC_ABI_VERSION: u32 = 1;
+pub const KC_ABI_VERSION: u32 = 2;
 
 pub const KC_BATTERY_UNKNOWN: u8 = 255;
 
@@ -105,6 +105,26 @@ pub unsafe extern "C" fn kc_snapshot(
     .unwrap_or(-1)
 }
 
+/// Returns how many mouse interfaces are plugged in, including those whose mouse
+/// hasn't answered yet, or -1 on error.
+///
+/// Together with `kc_snapshot` this tells "no receiver" apart from "waiting for the mouse".
+///
+/// # Safety
+/// `monitor` must come from `kc_start` and not be stopped yet.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn kc_interface_count(monitor: *const KcMonitor) -> isize {
+    if monitor.is_null() {
+        return -1;
+    }
+    catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: checked non-null above; validity is the caller's contract.
+        let monitor = unsafe { &*monitor };
+        monitor.0.interface_count() as isize
+    }))
+    .unwrap_or(-1)
+}
+
 /// Stops monitoring and frees the handle. Blocks for up to about a second.
 /// Passing null does nothing.
 ///
@@ -170,6 +190,7 @@ mod tests {
             unsafe { kc_snapshot(std::ptr::null(), std::ptr::null_mut(), 0) },
             -1
         );
+        assert_eq!(unsafe { kc_interface_count(std::ptr::null()) }, -1);
         unsafe { kc_stop(std::ptr::null_mut()) };
     }
 }
