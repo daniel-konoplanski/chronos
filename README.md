@@ -42,16 +42,43 @@ TODO
 
 ## Usage
 
-<!-- Starting the app, the tray menu, start with Windows, settings. -->
-TODO
+1. Start `Chronos.exe`. A keyboard-and-mouse icon appears in the notification area at the bottom right of the taskbar. Starting it again does nothing; only one copy runs.
+2. **Hover** over the icon to see the battery level:
+   ```
+   Chronos
+   Mouse: 26%
+   ```
+   It can also say:
+   - `(charging)`
+   - `(offline, 14:05)`: the last known value and when it was read
+   - `Mouse: waiting…`: a receiver is plugged in but the mouse hasn't answered yet, for example because it's asleep
+   - `Mouse: not found`: no Keychron receiver is plugged in
+
+   The level is read from the mouse every 60 s.
+3. **Right-click → Exit** to close it.
+
+> **Windows 11:** new tray icons start hidden behind the ^ arrow. Drag the icon onto the taskbar, or turn it on under *Settings → Personalization → Taskbar → Other system tray icons*.
+
+If Chronos can't start, it shows a message. Details are logged to `%LOCALAPPDATA%\Chronos\chronos.log`.
 
 ## Building from source
 
 Requirements:
-- TODO
+- Windows 10/11 x64
+- [Rust](https://rustup.rs) (MSVC toolchain) and the Visual Studio C++ Build Tools
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
 
 ```powershell
-# TODO: build commands
+dotnet build app\Chronos.App -c Release   # also builds the Rust core and copies keychron_core.dll
+app\Chronos.App\bin\Release\net10.0-windows\Chronos.exe
+```
+
+Rust core only (tests and the `kc-probe` command-line tool):
+
+```powershell
+cd core
+cargo test
+cargo run --bin kc-probe -- --once
 ```
 
 ## Project structure
