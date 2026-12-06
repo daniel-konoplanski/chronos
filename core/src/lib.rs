@@ -3,7 +3,9 @@
 //! - [`protocol`]: pure request builders and reply parsers (documented in docs/protocol.md)
 //! - [`session`]: I/O for one opened HID interface
 //! - [`monitor`]: background threads that find interfaces and keep the latest status
+//! - `ffi`: the C interface used by the C# app (`kc_*` functions)
 
+pub mod ffi;
 pub mod model;
 pub mod monitor;
 pub mod protocol;
