@@ -61,10 +61,23 @@ Commands are **feature reports** (the Launcher's "1k receiver" transceiver):
    - `0x01`: ready, read the reply. 🔬 Arrives about 2–8 ms after `0x00`.
    - `0x04`: 🔬 seen on a Link with no reachable mouse. ❓ Meaning assumed to be "no device".
 
-   The Launcher gives up 500 ms after a `0x00` with no `0x01`.
+   The Launcher gives up 500 ms after a `0x00` with no `0x01`. That's too short after idle; see [Wake-up delay](#wake-up-delay-).
 3. `get_feature_report(0x51)` (21 bytes including the ID). The reply starts with `0x51`.
 
 🔬 Without step 2, `get_feature_report` returns the **previous** reply again, so the ready status must be awaited.
+
+### Wake-up delay 🔬
+
+The **first request after an idle period** is slow. On a Keychron Link `0xD030` with mouse `0xD044` (2026-12-06):
+
+| Request | Time until `E4 01` |
+|---|---|
+| First after about 1 minute idle | 1354 ms, 1414 ms |
+| Follow-ups 2 s apart | 14–98 ms |
+
+Both the `E4 00` and the `E4 01` acks arrive late, so the receiver or mouse is waking up before it even acknowledges. ❓ Why exactly (receiver or mouse power saving) isn't known.
+
+The Launcher's 500 ms limit therefore fails for a once-a-minute poll. Chronos waits **3 s** and retries once. Before every request it discards leftover acks, so a late ack from a timed-out request isn't mistaken for the new answer.
 
 ### Info / status: `0x51 [0x06]` ✅🔬
 
