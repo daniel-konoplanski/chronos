@@ -161,8 +161,11 @@ fn supervise(config: Config, stop: Arc<AtomicBool>, state: State) {
         if let Some(api) = api.as_mut() {
             match list_interfaces(api) {
                 Ok(found) => {
-                    // Drop status of interfaces that are no longer plugged in.
-                    lock(&state).retain(|path, _| found.iter().any(|i| &i.path == path));
+                    // Forget unplugged interfaces. A running worker means the device still
+                    // works even if this scan missed it, so keep its entry.
+                    lock(&state).retain(|path, _| {
+                        workers.contains_key(path) || found.iter().any(|i| &i.path == path)
+                    });
 
                     for iface in found {
                         if workers.contains_key(&iface.path) {
