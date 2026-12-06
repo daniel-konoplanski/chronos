@@ -1,0 +1,204 @@
+# AGENTS.md
+
+Guidance for AI coding agents (and humans) working in this repository. See `README.md` for what the project is.
+
+## Project summary
+
+Chronos is a Windows tray app that shows the battery level of Keychron mice and keyboards connected over a 2.4 GHz receiver. It has one tray icon per device, with the battery percentage drawn on the icon. Target: Windows 10/11 x64 only.
+
+## Architecture
+
+```
+chronos/
+├─ core/     Rust crate `keychron_core` (cdylib): HID, Keychron protocol, device reader threads
+├─ app/      C# .NET WinForms tray app: icons, drawing, hover text, menu, settings
+├─ tools/    Python probe scripts for working out the protocol (hidapi)
+└─ docs/     Protocol notes (docs/protocol.md) and captures
+```
+
+### Split of responsibilities
+
+- **Rust (`core/`)** owns everything to do with USB HID and the protocol:
+  - finding devices (vendor ID `0x3434`, vendor-specific usage page)
+  - sending requests and parsing replies
+  - one reader thread per device
+  - a cached `last known status` for each device
+- **C# (`app/`)** owns everything the user sees: `NotifyIcon` per device, drawing the icons, hover text, context menu, settings, and starting with Windows. It has **no** HID or protocol code.
+
+### Interface between Rust and C#: keep it small and poll-based
+
+Defined in `core/src/ffi.rs` (ABI version 1):
+
+```rust
+#[repr(C)]
+pub struct KcDevice {               // 16 bytes, align 8
+    pub product_id: u16,            // the mouse
+    pub interface_product_id: u16,  // receiver (or the mouse on cable) it's reached through
+    pub protocol: u8,               // 1 = 8K, 2 = 1K (Keychron Link), 3 = 4K
+    pub battery: u8,                // 0–100, 255 = unknown
+    pub charging: u8,               // 0/1
+    pub online: u8,                 // 0/1 (0 = asleep/unreachable, battery is last known value)
+    pub last_seen_unix: i64,        // last valid battery reading, 0 = never
+}
+
+kc_abi_version() -> u32                                             // check before anything else
+kc_start(poll_interval_secs: u32) -> *mut KcMonitor                 // 0 = default 60 s; null on failure
+kc_snapshot(monitor, out: *mut KcDevice, capacity: usize) -> isize  // total count (may exceed capacity) or -1
+kc_stop(monitor)                                                    // stop threads, free handle (≈1 s)
+```
+
+Rules for this interface:
+- **No callbacks** from Rust into C#. C# polls `kc_snapshot` on a WinForms timer.
+- **C# owns all buffers.** Rust never returns memory that C# has to free (except the opaque `KcMonitor` handle, which only `kc_stop` frees).
+- Bump `KC_ABI_VERSION` whenever `KcDevice` or a signature changes.
+- Keep `panic = "unwind"` in the release profile; `catch_unwind` doesn't work with `panic = "abort"`.
+- Structs crossing the boundary must be **blittable**: `#[repr(C)]` with fixed-size fields only. No strings, `Vec`s or `bool` (use `u8`). C# derives display names from `product_id`.
+- **Every exported function wraps its body in `std::panic::catch_unwind`.** A panic must never cross into C#. Report failure with a return code.
+- Keep the C# `[StructLayout(LayoutKind.Sequential)]` mirror and the `[LibraryImport]` declarations in a single file, and update them in the same commit as any change to the Rust side.
+- Build for x64 only on both sides (`x86_64-pc-windows-msvc`, `<PlatformTarget>x64</PlatformTarget>`).
+
+## Build and run
+
+```powershell
+cd core
+cargo test                               # unit tests (no hardware needed)
+cargo clippy --all-targets               # must be warning-free
+cargo build --release                    # target/release/keychron_core.dll
+cargo run --bin kc-probe -- --list       # list Keychron mouse interfaces
+cargo run --bin kc-probe -- --once -vv   # query each interface once, show raw reports
+cargo run --bin kc-probe -- --interval 10  # run the monitor, print changes
+```
+
+Planned for the C# app: the `.csproj` runs `cargo build --release` as a pre-build step and copies `core/target/release/keychron_core.dll` to the output folder.
+
+### Core layout (`core/src/`)
+
+| File | Role |
+|---|---|
+| `protocol/{mouse8k,bridge1k,mouse4k}.rs` | Pure request builders and parsers, with unit tests. No I/O. |
+| `model.rs` | `Protocol`, `Reading`, `MouseStatus`. A protocol is chosen by HID usage page, never by a model list. |
+| `session.rs` | I/O for one opened interface (`poll`, `listen`). |
+| `monitor.rs` | Supervisor thread (rescans every 5 s) plus one worker thread per interface. Workers end on HID errors and get reopened; nothing panics on device errors. |
+| `ffi.rs` | The `kc_*` C interface. |
+| `bin/kc-probe.rs` | Command-line test tool. |
+
+## Protocol knowledge
+
+Write down **all** protocol findings in `docs/protocol.md`: request bytes, reply offsets, which device/firmware they apply to, and how each was confirmed. Never guess byte offsets in code. Every offset used in `core/` must be listed there.
+
+Current status (details and confirmation level for each fact are in `docs/protocol.md`):
+
+| Interface (usage page) | Protocol | Status |
+|---|---|---|
+| `0x008C` Keychron Link | 1K, feature reports | Implemented, **confirmed on hardware** (Link `0xD030` + mouse `0xD044`) |
+| `0xFFC1` Ultra-Link 8K / 8K mice | 8K | Implemented from the Launcher code, not yet tested by us |
+| `0xFF0A` 4K / 8K-Nordic | 4K | Implemented from the Launcher code, not yet tested by us |
+| `0xFF60` trackballs (`v1`) | VIA | Not implemented (needs a product ID list, see docs) |
+| `0xFF60` keyboards | VIA | Battery command unknown |
+
+Don't implement anything for keyboards or trackballs until it's written down in `docs/protocol.md`. Never send commands other than the documented read-only "get" requests.
+
+## Rules
+
+- **Licensing:** [keychron-tray-rs](https://gitlab.com/popsulfr/keychron-tray-rs) is GPL-3.0. Use it only as a *reference for the protocol*. **Do not copy its code** into this repo.
+- Don't hold a device open in a way that blocks Keychron Launcher. Open HID devices in shared mode.
+- Poll every 60 seconds by default (the core never polls faster than every 5 s). Rely on the status reports devices send on their own for faster updates.
+- Release every Windows GDI handle you create (`Icon.FromHandle(bitmap.GetHicon())` needs `DestroyIcon`). The app runs for days.
+- Draw tray icons at `SystemInformation.SmallIconSize` and redraw them when the display scaling changes.
+- No `println!` or `Console.WriteLine` for diagnostics. The app has no console; log to a file in `%LOCALAPPDATA%\Chronos\`.
+- Keep the Rust core free of UI code and the C# app free of HID/protocol code.
+
+## Code comments
+
+Write comments only when the code can't say it itself. Prefer clear names and small functions over explanations.
+
+### When to comment
+
+- **Do** comment:
+  - **why** something is done, when it isn't obvious (a workaround, a protocol quirk, a non-obvious trade-off);
+  - constraints a reader could break by accident ("must stay `panic = "unwind"`");
+  - every `unsafe` block, with a `// SAFETY:` line explaining why it's sound.
+- **Don't** comment:
+  - what the code does when the code already says it (`// increment counter`);
+  - history or authorship. That's what git is for;
+  - commented-out code. Delete it.
+- **Protocol bytes:** don't repeat byte layouts in comments. Name the constants well and point to the section in `docs/protocol.md` once, in the module doc comment.
+- **TODOs** must say what's missing and why: `// TODO: handle E4 04 status once its meaning is confirmed`. No bare `// TODO`.
+
+### Function and type descriptions
+
+Document **public** items only: functions, types, constants and modules that are used outside their file. Private helpers get a doc comment only if their behaviour isn't obvious from the name and signature.
+
+**Rust** (`///` doc comments, standard rustdoc sections):
+
+```rust
+/// Asks the device for its current status and returns the readings it sent back.
+///
+/// An empty result means the device didn't answer, for example because the mouse is asleep.
+///
+/// # Errors
+/// Returns the HID error if the device was unplugged or the write failed.
+pub fn poll(&mut self) -> HidResult<Vec<Reading>> {
+```
+
+- The first line is **one sentence** in the third person ("Returns…", "Asks…"), ending with a period.
+- Add a second paragraph only for things the caller must know: special return values, units, side effects.
+- Use the sections `# Errors`, `# Panics` and `# Safety` (required for every `unsafe fn`) when they apply. Leave out any that don't.
+- Don't restate parameter types or names already in the signature.
+- Module docs (`//!`) are one or two lines saying what the module is for.
+
+**C#** (XML doc comments):
+
+```csharp
+/// <summary>Draws the battery percentage onto a tray icon of the given size.</summary>
+/// <param name="percent">Battery level 0–100, or <c>null</c> when unknown.</param>
+/// <returns>A new icon. The caller must dispose it.</returns>
+public static Icon DrawBatteryIcon(int? percent, Size size)
+```
+
+- `<summary>` is one sentence, following the same style as Rust.
+- Add `<param>` and `<returns>` only when they add something beyond the name and type, such as units, allowed values or ownership.
+- Add `<remarks>` only for things the caller must know.
+
+## Commit messages
+
+Every commit message uses this format:
+
+```
+[tag] title
+
+description
+```
+
+- **tag**: one of the tags below, in square brackets, lowercase.
+- **title**: short summary in the imperative mood ("Add", "Fix", not "Added"), at most 72 characters, no trailing period.
+- **blank line** between the title and the description.
+- **description**: what changed and **why**, wrapped at 72 characters. You may leave it out only for trivial changes (typos, formatting).
+- One logical change per commit. Changes to the Rust–C# interface update both sides in the same commit.
+
+### Tags
+
+| Tag | Use for |
+|---|---|
+| `[feat]` | New functionality |
+| `[fix]` | Bug fixes |
+| `[refactor]` | Code changes that don't change behaviour |
+| `[protocol]` | Protocol findings, `docs/protocol.md`, probe scripts in `tools/` |
+| `[ffi]` | Changes to the Rust–C# interface |
+| `[ui]` | Tray icons, drawing, menus, settings (C# side) |
+| `[build]` | Cargo/.csproj/build scripts, dependencies |
+| `[ci]` | CI configuration |
+| `[test]` | Adding or fixing tests |
+| `[docs]` | README, AGENTS.md, other documentation |
+| `[chore]` | Anything else (cleanup, tooling config) |
+
+### Example
+
+```
+[protocol] Document Ultra-Link 8K battery reply offsets
+
+Record request bytes for the info (0xB5) and full-status (0xB3 0x06)
+requests and the battery/charging offsets for reply types 0x06, 0xE2
+and 0x01/0x41. Confirmed with tools/probe_mouse.py on an M6 8K, while
+charging and while running on battery.
+```
