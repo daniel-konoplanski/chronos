@@ -1,0 +1,16 @@
+# Rust
+/core/target/
+
+# .NET (anchored to app/ so Rust's core/src/bin/ isn't ignored)
+/app/**/bin/
+/app/**/obj/
+*.user
+.vs/
+
+# Python
+__pycache__/
+*.pyc
+
+# Logs from probe runs
+*.log
+probe-log*.txt
