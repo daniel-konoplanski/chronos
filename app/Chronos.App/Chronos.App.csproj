@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>assets\chronos.ico</ApplicationIcon>
+    <AssemblyName>Chronos</AssemblyName>
+    <RootNamespace>Chronos.App</RootNamespace>
+    <CoreDir>$(MSBuildProjectDirectory)\..\..\core</CoreDir>
+    <CoreDll>$(CoreDir)\target\release\keychron_core.dll</CoreDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="assets\chronos.ico" LogicalName="Chronos.App.chronos.ico" />
+  </ItemGroup>
+
+  <!-- Build the Rust core first. Pass -p:SkipRustBuild=true to use an existing DLL. -->
+  <Target Name="BuildRustCore" BeforeTargets="BeforeBuild" Condition="'$(SkipRustBuild)' != 'true'">
+    <Exec Command="cargo build --release" WorkingDirectory="$(CoreDir)" />
+  </Target>
+
+  <Target Name="CopyRustCore" AfterTargets="Build">
+    <Copy SourceFiles="$(CoreDll)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishRustCore" AfterTargets="Publish">
+    <Copy SourceFiles="$(CoreDll)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>
