@@ -9,6 +9,10 @@ publish = false
 # cdylib: keychron_core.dll for the C# app. rlib: used by the kc-probe binary and tests.
 crate-type = ["cdylib", "rlib"]
 
+[[bin]]
+name = "kc-probe"
+path = "src/bin/kc-probe.rs"
+
 [dependencies]
 hidapi = "2.6"
 log = "0.4"
