@@ -1,0 +1,22 @@
+[package]
+name = "keychron_core"
+version = "0.1.0"
+edition = "2024"
+description = "Reads the battery level of Keychron mice over USB HID (Chronos core)"
+publish = false
+
+[lib]
+# cdylib: keychron_core.dll for the C# app. rlib: used by the kc-probe binary and tests.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+hidapi = "2.6"
+log = "0.4"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+# Keep the default panic = "unwind": the FFI layer relies on catch_unwind
+# so that a panic never crosses into C#. panic = "abort" would break that.
