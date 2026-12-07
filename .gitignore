@@ -14,3 +14,7 @@ __pycache__/
 # Logs from probe runs
 *.log
 probe-log*.txt
+
+# Installer build output
+/installer/publish/
+/installer/Output/
