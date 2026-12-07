@@ -64,7 +64,9 @@ pub fn parse_link_state(d: &[u8]) -> Option<LinkState> {
         [UNHANDLED, ..] => Some(LinkState::NotALink),
         [CMD_LINK_STATE, slots, ..] => {
             let connected = d[FIRST_SLOT..]
-                .chunks_exact(SLOT_LEN)
+                .as_chunks::<SLOT_LEN>()
+                .0
+                .iter()
                 .take(usize::from(*slots).min(MAX_SLOTS))
                 .find_map(|s| {
                     let vid = u16::from_le_bytes([s[0], s[1]]);
