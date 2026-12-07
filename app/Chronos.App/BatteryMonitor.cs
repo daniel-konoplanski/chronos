@@ -3,6 +3,7 @@ using Chronos.App.Native;
 
 namespace Chronos.App;
 
+/// <summary>What a device is. Declared in the order the tooltip lists them.</summary>
 internal enum DeviceKind
 {
     Keyboard,

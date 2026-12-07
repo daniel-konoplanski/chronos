@@ -8,34 +8,45 @@ internal static class TrayText
 
     private const string Title = "Chronos";
 
-    public static string Error { get; } = $"{Title}\nMouse: error";
+    public static string Error { get; } = $"{Title}\nBattery: error";
 
-    /// <summary>Returns the tooltip for a snapshot, e.g. "Chronos\nMouse: 30% (charging)".</summary>
+    /// <summary>Returns the tooltip for a snapshot, e.g. "Chronos\nKeyboard: 55%\nMouse: 30% (charging)".</summary>
     /// <remarks>
-    /// With no mouse known yet, says "waiting…" if a receiver is plugged in (the mouse may be
-    /// asleep) and "not found" otherwise.
+    /// Keyboards come before mice. With no device known yet, says "waiting…" if a receiver is
+    /// plugged in (the device may be asleep) and "not found" otherwise. The title line is left out
+    /// when the text wouldn't fit with it.
     /// </remarks>
     public static string Build(MonitorSnapshot snapshot)
     {
-        IEnumerable<string> lines = snapshot.Devices.Count switch
+        string[] lines = snapshot.Devices.Count switch
         {
-            > 0 => snapshot.Devices.Select(MouseLine),
-            _ when snapshot.InterfaceCount > 0 => ["Mouse: waiting…"],
-            _ => ["Mouse: not found"],
+            > 0 => snapshot.Devices
+                .OrderBy(d => d.Kind)
+                .ThenBy(d => d.ProductId)
+                .Select(DeviceLine)
+                .ToArray(),
+            _ when snapshot.InterfaceCount > 0 => ["Devices: waiting…"],
+            _ => ["Devices: not found"],
         };
         var text = string.Join('\n', lines.Prepend(Title));
+        if (text.Length > MaxLength)
+        {
+            text = string.Join('\n', lines);
+        }
+
         return text.Length <= MaxLength ? text : text[..(MaxLength - 1)] + "…";
     }
 
-    private static string MouseLine(DeviceStatus m)
+    private static string DeviceLine(DeviceStatus d)
     {
-        var battery = m.Battery is { } b ? $"{b}%" : "?";
-        if (!m.Online)
+        var name = d.Kind == DeviceKind.Keyboard ? "Keyboard" : "Mouse";
+        var battery = d.Battery is { } b ? $"{b}%" : "?";
+        if (!d.Online)
         {
-            var since = m.LastSeen is { } t ? $", {t.LocalDateTime:HH:mm}" : "";
-            return $"Mouse: {battery} (offline{since})";
+            var since = d.LastSeen is { } t ? $", {t.LocalDateTime:HH:mm}" : "";
+            return $"{name}: {battery} (offline{since})";
         }
 
-        return m.Charging ? $"Mouse: {battery} (charging)" : $"Mouse: {battery}";
+        return d.Charging ? $"{name}: {battery} (charging)" : $"{name}: {battery}";
     }
 }
