@@ -4,25 +4,28 @@
 
 <h1 align="center">Chronos</h1>
 
-<!-- One sentence: what Chronos is. -->
 <p align="center">
   A small Windows tray app that shows the battery level of Keychron mice and keyboards connected over 2.4 GHz.
 </p>
 
-> **Status:** <!-- planning | in development | usable --> planning
+> **Status:** in development. Works with the devices under [Supported devices](#supported-devices).
 
 <!-- Screenshot of the tray icons and hover text goes here. -->
 <!-- ![Tray icons](docs/images/tray.png) -->
 
 ## Why
 
-<!-- The problem this solves. -->
-TODO
+Windows shows the battery level of Bluetooth devices, but not of mice and keyboards connected through a 2.4 GHz receiver. Keychron Launcher can show a mouse's battery, but it's a web page you have to open first, and it doesn't show keyboard battery at all. Chronos keeps both levels one hover away in the taskbar.
 
 ## Features
 
-<!-- What the app does, one bullet each. -->
-- TODO
+- One tray icon. Hovering shows the battery level of each Keychron mouse and keyboard.
+- Shows when a device is charging, and the last known level and time when it's asleep or switched off.
+- Works through the Keychron Link receiver and over the USB cable.
+- Picks up receivers plugged in later on its own.
+- Reads each device once a minute. Doesn't block Keychron Launcher, which can stay open at the same time.
+- Only sends read-only requests. It never changes a device's settings.
+- Logs to `%LOCALAPPDATA%\Chronos\chronos.log`.
 
 ## Supported devices
 
@@ -45,18 +48,24 @@ The keyboard estimates its battery level from the voltage, so the reading runs h
 
 ## How it works
 
-<!-- Short overview: Rust core (HID + protocol) + C# WinForms tray app. -->
-TODO
+Chronos has two parts. A Rust library finds Keychron receivers and devices over USB HID. It asks each one for its battery level on its own background thread, once a minute, and keeps the latest values. The C# tray app loads that library, reads the latest values every 2 s and shows them. It has no USB code of its own.
 
 | Part | Language | Role |
 |---|---|---|
-| `core/` | Rust | TODO |
-| `app/` | C# (.NET, WinForms) | TODO |
+| `core/` | Rust | USB HID, the Keychron protocols, one background thread per device. Built as `keychron_core.dll`. |
+| `app/` | C# (.NET, WinForms) | Tray icon, hover text and menu |
+
+The protocol details (which bytes to send and where the battery level is in the reply) are in [docs/protocol.md](docs/protocol.md).
 
 ## Installation
 
-<!-- Where to download it and what's needed (e.g. .NET Desktop Runtime). -->
-TODO
+There are no ready-made downloads yet. Build it from source (see [Building from source](#building-from-source)).
+
+To run it on another PC:
+1. Copy the whole build folder `app\Chronos.App\bin\Release\net10.0-windows\`. `Chronos.exe` needs the other files next to it, including `keychron_core.dll`.
+2. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+To start Chronos with Windows, press Win+R, type `shell:startup`, and put a shortcut to `Chronos.exe` in the folder that opens.
 
 ## Usage
 
@@ -104,10 +113,10 @@ cargo run --bin kc-probe -- --once
 
 ```
 chronos/
-├─ core/    TODO
-├─ app/     TODO
-├─ tools/   TODO
-└─ docs/    TODO
+├─ core/    Rust library (keychron_core.dll) and the kc-probe command-line tool
+├─ app/     C# tray app (Chronos.exe)
+├─ tools/   Python scripts for probing the protocol (probe_mouse.py, probe_keyboard.py)
+└─ docs/    Protocol notes, keyboard firmware steps, images
 ```
 
 ## Contributing
@@ -116,10 +125,11 @@ See [AGENTS.md](AGENTS.md) for project rules and the commit message format.
 
 ## Credits
 
-<!-- Projects and sources that helped, e.g. protocol references. -->
 - [keychron-tray-rs](https://gitlab.com/popsulfr/keychron-tray-rs): mouse protocol reference
 - BatteryHub (Wireless-Device-Battery-Monitor): the keyboard battery firmware patch and protocol reference
 
 ## License
 
-TODO
+[MIT](LICENSE).
+
+The keyboard firmware patch described in [docs/k2_max_firmware.md](docs/k2_max_firmware.md) isn't part of this repository. It's GPL-licensed, like QMK itself.
