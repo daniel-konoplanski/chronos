@@ -2,6 +2,7 @@
 //! No I/O here: every offset is documented in docs/protocol.md.
 
 pub mod bridge1k;
+pub mod keyboard;
 pub mod mouse4k;
 pub mod mouse8k;
 
