@@ -13,7 +13,7 @@ chronos/
 ├─ core/     Rust crate `keychron_core` (cdylib): HID, Keychron protocol, device reader threads
 ├─ app/      C# .NET WinForms tray app: icons, drawing, hover text, menu, settings
 ├─ tools/    Python probe scripts for working out the protocol (hidapi)
-└─ docs/     Protocol notes (docs/protocol.md) and captures
+└─ docs/     Protocol notes (docs/protocol.md), captures, keyboard firmware steps (docs/k2_max_firmware.md)
 ```
 
 ### Split of responsibilities
@@ -27,14 +27,14 @@ chronos/
 
 ### Interface between Rust and C#: keep it small and poll-based
 
-Defined in `core/src/ffi.rs` (ABI version 2):
+Defined in `core/src/ffi.rs` (ABI version 3):
 
 ```rust
 #[repr(C)]
 pub struct KcDevice {               // 16 bytes, align 8
-    pub product_id: u16,            // the mouse
-    pub interface_product_id: u16,  // receiver (or the mouse on cable) it's reached through
-    pub protocol: u8,               // 1 = 8K, 2 = 1K (Keychron Link), 3 = 4K
+    pub product_id: u16,            // the mouse or keyboard
+    pub interface_product_id: u16,  // receiver (or the device on cable) it's reached through
+    pub protocol: u8,               // 1 = 8K, 2 = 1K (Keychron Link), 3 = 4K (mice); 4 = keyboard
     pub battery: u8,                // 0–100, 255 = unknown
     pub charging: u8,               // 0/1
     pub online: u8,                 // 0/1 (0 = asleep/unreachable, battery is last known value)
@@ -43,8 +43,8 @@ pub struct KcDevice {               // 16 bytes, align 8
 
 kc_abi_version() -> u32                                             // check before anything else
 kc_start(poll_interval_secs: u32) -> *mut KcMonitor                 // 0 = default 60 s; null on failure
-kc_snapshot(monitor, out: *mut KcDevice, capacity: usize) -> isize  // mice that answered at least once; total count (may exceed capacity) or -1
-kc_interface_count(monitor) -> isize                                // plugged-in receivers/wired mice, answered or not; -1 on error
+kc_snapshot(monitor, out: *mut KcDevice, capacity: usize) -> isize  // devices that answered at least once; total count (may exceed capacity) or -1
+kc_interface_count(monitor) -> isize                                // plugged-in receivers/wired devices, answered or not; -1 on error
 kc_stop(monitor)                                                    // stop threads, free handle (≈1 s)
 ```
 
@@ -53,7 +53,7 @@ Rules for this interface:
 - **C# owns all buffers.** Rust never returns memory that C# has to free (except the opaque `KcMonitor` handle, which only `kc_stop` frees).
 - Bump `KC_ABI_VERSION` whenever `KcDevice` or a signature changes.
 - Keep `panic = "unwind"` in the release profile; `catch_unwind` doesn't work with `panic = "abort"`.
-- Structs crossing the boundary must be **blittable**: `#[repr(C)]` with fixed-size fields only. No strings, `Vec`s or `bool` (use `u8`). C# derives display names from `product_id`.
+- Structs crossing the boundary must be **blittable**: `#[repr(C)]` with fixed-size fields only. No strings, `Vec`s or `bool` (use `u8`). C# derives display names from `product_id`, and mouse vs keyboard from `protocol`.
 - **Every exported function wraps its body in `std::panic::catch_unwind`.** A panic must never cross into C#. Report failure with a return code.
 - Keep the C# `[StructLayout(LayoutKind.Sequential)]` mirror and the `[LibraryImport]` declarations in a single file, and update them in the same commit as any change to the Rust side.
 - Build for x64 only on both sides (`x86_64-pc-windows-msvc`, `<PlatformTarget>x64</PlatformTarget>`).
@@ -65,7 +65,7 @@ cd core
 cargo test                               # unit tests (no hardware needed)
 cargo clippy --all-targets               # must be warning-free
 cargo build --release                    # target/release/keychron_core.dll
-cargo run --bin kc-probe -- --list       # list Keychron mouse interfaces
+cargo run --bin kc-probe -- --list       # list Keychron mouse and keyboard interfaces
 cargo run --bin kc-probe -- --once -vv   # query each interface once, show raw reports
 cargo run --bin kc-probe -- --interval 10  # run the monitor, print changes
 ```
@@ -75,6 +75,7 @@ dotnet build app\Chronos.App -c Release   # runs `cargo build --release` first, 
 app\Chronos.App\bin\Release\net10.0-windows\Chronos.exe
 dotnet build app\Chronos.App -p:SkipRustBuild=true   # reuse the existing DLL
 python tools\make_icon.py                # via: uv run --with pillow python tools/make_icon.py
+uv run --with hidapi python tools/probe_keyboard.py   # raw B2/A4 replies from every 0xFF60 interface
 ```
 
 The C# project treats warnings as errors.
@@ -86,7 +87,7 @@ The C# project treats warnings as errors.
 | `Program.cs` | Entry point: single instance (mutex `Local\Chronos.Tray`), global exception logging, startup error message box. |
 | `TrayApp.cs` | `ApplicationContext` with the `NotifyIcon`, right-click menu (Exit) and a 2 s refresh timer. |
 | `TrayText.cs` | Builds the hover text (max 63 characters). |
-| `BatteryMonitor.cs` | Wraps the native monitor and turns `KcDevice` into `DeviceStatus`. |
+| `BatteryMonitor.cs` | Wraps the native monitor and turns `KcDevice` into `DeviceStatus` (with `DeviceKind` from the protocol). |
 | `Native/KeychronCore.cs` | `KcDevice` mirror and `[LibraryImport]` declarations: the only file that knows about the DLL. |
 | `Native/MonitorHandle.cs` | `SafeHandle` that calls `kc_stop`. |
 | `Log.cs` | File log in `%LOCALAPPDATA%\Chronos\chronos.log` (rolls over at 1 MB). |
@@ -96,8 +97,8 @@ The C# project treats warnings as errors.
 
 | File | Role |
 |---|---|
-| `protocol/{mouse8k,bridge1k,mouse4k}.rs` | Pure request builders and parsers, with unit tests. No I/O. |
-| `model.rs` | `Protocol`, `Reading`, `MouseStatus`. A protocol is chosen by HID usage page, never by a model list. |
+| `protocol/{mouse8k,bridge1k,mouse4k,keyboard}.rs` | Pure request builders and parsers, with unit tests. No I/O. |
+| `model.rs` | `Protocol`, `Reading`, `DeviceStatus`. A protocol is chosen by HID usage page, never by a model list. |
 | `session.rs` | I/O for one opened interface (`poll`, `listen`). |
 | `monitor.rs` | Supervisor thread (rescans every 5 s) plus one worker thread per interface. Workers end on HID errors and get reopened; nothing panics on device errors. |
 | `ffi.rs` | The `kc_*` C interface. |
@@ -114,10 +115,10 @@ Current status (details and confirmation level for each fact are in `docs/protoc
 | `0x008C` Keychron Link | 1K, feature reports | Implemented, **confirmed on hardware** (Link `0xD030` + mouse `0xD044`) |
 | `0xFFC1` Ultra-Link 8K / 8K mice | 8K | Implemented from the Launcher code, not yet tested by us |
 | `0xFF0A` 4K / 8K-Nordic | 4K | Implemented from the Launcher code, not yet tested by us |
+| `0xFF60` keyboards | Raw HID `B2` + `A4` | Implemented, **confirmed on hardware** (K2 Max `0x0A23` via Link `0xD030` and on cable). Needs **patched keyboard firmware** (`docs/k2_max_firmware.md`) |
 | `0xFF60` trackballs (`v1`) | VIA | Not implemented (needs a product ID list, see docs) |
-| `0xFF60` keyboards | VIA | Battery command unknown |
 
-Don't implement anything for keyboards or trackballs until it's written down in `docs/protocol.md`. Never send commands other than the documented read-only "get" requests.
+Don't implement anything for trackballs until it's written down in `docs/protocol.md`. Never send commands other than the documented read-only "get" requests.
 
 ## Rules
 

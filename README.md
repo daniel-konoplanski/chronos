@@ -22,8 +22,20 @@ TODO
 
 | Device | Connection | Product ID | Status |
 |---|---|---|---|
-| TODO (mouse) | TODO (receiver) | `0x....` | TODO |
-| TODO (keyboard) | TODO (receiver) | `0x....` | TODO |
+| Keychron M7 (mouse) | Keychron Link `0xD030` | `0xD044` | Works |
+| Keychron K2 Max (keyboard) | Keychron Link `0xD030`, or USB cable | `0x0A23` | Works with **patched firmware** (see below) |
+
+Other mice on the Keychron Link, Ultra-Link 8K and 4K receivers should work too, but haven't been tested yet.
+
+### Keyboards need patched firmware
+
+Stock Keychron keyboard firmware doesn't report its battery over the 2.4 GHz Link, so Chronos can't read it. A small QMK patch adds a battery command. [docs/k2_max_firmware.md](docs/k2_max_firmware.md) shows how to build and flash it for the K2 Max. Other Keychron QMK keyboards work the same way, with their own build target.
+
+> **A firmware update from Keychron Launcher removes the patch.** Rebuild and flash again afterwards.
+
+Without the patch, Chronos doesn't list the keyboard.
+
+The keyboard estimates its battery level from the voltage, so the reading runs high while charging.
 
 ## How it works
 
@@ -46,15 +58,16 @@ TODO
 2. **Hover** over the icon to see the battery level:
    ```
    Chronos
+   Keyboard: 52%
    Mouse: 26%
    ```
    It can also say:
    - `(charging)`
    - `(offline, 14:05)`: the last known value and when it was read
-   - `Mouse: waiting…`: a receiver is plugged in but the mouse hasn't answered yet, for example because it's asleep
-   - `Mouse: not found`: no Keychron receiver is plugged in
+   - `Devices: waiting…`: a receiver is plugged in but no device has answered yet, for example because it's asleep
+   - `Devices: not found`: no Keychron receiver is plugged in
 
-   The level is read from the mouse every 60 s.
+   The level is read from each device every 60 s. If both lines are long, the `Chronos` title is left out, because Windows limits the text to 63 characters.
 3. **Right-click → Exit** to close it.
 
 > **Windows 11:** new tray icons start hidden behind the ^ arrow. Drag the icon onto the taskbar, or turn it on under *Settings → Personalization → Taskbar → Other system tray icons*.
@@ -98,7 +111,8 @@ See [AGENTS.md](AGENTS.md) for project rules and the commit message format.
 ## Credits
 
 <!-- Projects and sources that helped, e.g. protocol references. -->
-- TODO
+- [keychron-tray-rs](https://gitlab.com/popsulfr/keychron-tray-rs): mouse protocol reference
+- BatteryHub (Wireless-Device-Battery-Monitor): the keyboard battery firmware patch and protocol reference
 
 ## License
 
