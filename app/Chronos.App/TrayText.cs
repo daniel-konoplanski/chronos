@@ -17,9 +17,9 @@ internal static class TrayText
     /// </remarks>
     public static string Build(MonitorSnapshot snapshot)
     {
-        IEnumerable<string> lines = snapshot.Mice.Count switch
+        IEnumerable<string> lines = snapshot.Devices.Count switch
         {
-            > 0 => snapshot.Mice.Select(MouseLine),
+            > 0 => snapshot.Devices.Select(MouseLine),
             _ when snapshot.InterfaceCount > 0 => ["Mouse: waiting…"],
             _ => ["Mouse: not found"],
         };

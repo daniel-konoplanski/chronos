@@ -3,10 +3,17 @@ using Chronos.App.Native;
 
 namespace Chronos.App;
 
-/// <summary>Battery status of one mouse, independent of the native struct.</summary>
+internal enum DeviceKind
+{
+    Keyboard,
+    Mouse,
+}
+
+/// <summary>Battery status of one mouse or keyboard, independent of the native struct.</summary>
 /// <param name="Battery">Percentage 0–100, or <c>null</c> when unknown.</param>
 /// <param name="LastSeen">When the last valid battery reading arrived.</param>
 internal sealed record DeviceStatus(
+    DeviceKind Kind,
     ushort ProductId,
     int? Battery,
     bool Charging,
@@ -14,9 +21,9 @@ internal sealed record DeviceStatus(
     DateTimeOffset? LastSeen);
 
 /// <summary>Everything the monitor knows at one moment.</summary>
-/// <param name="Mice">Mice that have answered at least once.</param>
-/// <param name="InterfaceCount">Plugged-in receivers and mice on cable, including those whose mouse hasn't answered yet.</param>
-internal sealed record MonitorSnapshot(IReadOnlyList<DeviceStatus> Mice, int InterfaceCount);
+/// <param name="Devices">Mice and keyboards that have answered at least once.</param>
+/// <param name="InterfaceCount">Plugged-in receivers and devices on cable, including those whose device hasn't answered yet.</param>
+internal sealed record MonitorSnapshot(IReadOnlyList<DeviceStatus> Devices, int InterfaceCount);
 
 /// <summary>Runs the Rust battery monitor and reads its latest results.</summary>
 internal sealed class BatteryMonitor : IDisposable
@@ -25,7 +32,7 @@ internal sealed class BatteryMonitor : IDisposable
     private KcDevice[] _buffer = new KcDevice[8];
 
     /// <summary>Starts the native monitor.</summary>
-    /// <param name="pollIntervalSecs">How often to ask each mouse; 0 uses the core's default (60 s).</param>
+    /// <param name="pollIntervalSecs">How often to ask each device; 0 uses the core's default (60 s).</param>
     /// <exception cref="DllNotFoundException">keychron_core.dll is missing.</exception>
     /// <exception cref="InvalidOperationException">The DLL doesn't match this app or failed to start.</exception>
     public BatteryMonitor(uint pollIntervalSecs = 0)
@@ -44,7 +51,7 @@ internal sealed class BatteryMonitor : IDisposable
         }
     }
 
-    /// <summary>Returns the latest status of every known mouse and the number of plugged-in interfaces.</summary>
+    /// <summary>Returns the latest status of every known device and the number of plugged-in interfaces.</summary>
     /// <exception cref="InvalidOperationException">A native call failed.</exception>
     public MonitorSnapshot Snapshot()
     {
@@ -54,10 +61,10 @@ internal sealed class BatteryMonitor : IDisposable
             throw new InvalidOperationException("kc_interface_count failed.");
         }
 
-        return new MonitorSnapshot(ReadMice(), (int)interfaces);
+        return new MonitorSnapshot(ReadDevices(), (int)interfaces);
     }
 
-    private unsafe IReadOnlyList<DeviceStatus> ReadMice()
+    private unsafe IReadOnlyList<DeviceStatus> ReadDevices()
     {
         while (true)
         {
@@ -85,6 +92,7 @@ internal sealed class BatteryMonitor : IDisposable
     public void Dispose() => _handle.Dispose();
 
     private static DeviceStatus ToStatus(KcDevice d) => new(
+        d.Protocol == KeychronCore.ProtocolKeyboard ? DeviceKind.Keyboard : DeviceKind.Mouse,
         d.ProductId,
         d.Battery == KeychronCore.BatteryUnknown ? null : d.Battery,
         d.Charging != 0,

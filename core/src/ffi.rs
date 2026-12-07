@@ -11,20 +11,20 @@ use crate::monitor::{Config, Monitor};
 
 /// Bumped whenever `KcDevice` or a function signature changes.
 /// C# checks it with `kc_abi_version()` before using anything else.
-pub const KC_ABI_VERSION: u32 = 2;
+pub const KC_ABI_VERSION: u32 = 3;
 
 pub const KC_BATTERY_UNKNOWN: u8 = 255;
 
-/// One mouse, as seen by C#. 16 bytes, no padding surprises:
+/// One mouse or keyboard, as seen by C#. 16 bytes, no padding surprises:
 /// mirror it in C# with `[StructLayout(LayoutKind.Sequential)]`.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct KcDevice {
-    /// Product ID of the mouse.
+    /// Product ID of the mouse or keyboard.
     pub product_id: u16,
     /// Product ID of the HID device it's reached through (receiver or the mouse itself).
     pub interface_product_id: u16,
-    /// 1 = 8K, 2 = 1K (Keychron Link), 3 = 4K.
+    /// 1 = 8K, 2 = 1K (Keychron Link), 3 = 4K (all mice), 4 = keyboard.
     pub protocol: u8,
     /// 0–100, or `KC_BATTERY_UNKNOWN`.
     pub battery: u8,
@@ -105,10 +105,10 @@ pub unsafe extern "C" fn kc_snapshot(
     .unwrap_or(-1)
 }
 
-/// Returns how many mouse interfaces are plugged in, including those whose mouse
+/// Returns how many interfaces are plugged in, including those whose device
 /// hasn't answered yet, or -1 on error.
 ///
-/// Together with `kc_snapshot` this tells "no receiver" apart from "waiting for the mouse".
+/// Together with `kc_snapshot` this tells "no receiver" apart from "waiting for the device".
 ///
 /// # Safety
 /// `monitor` must come from `kc_start` and not be stopped yet.
@@ -182,6 +182,24 @@ mod tests {
         assert_eq!(unknown.battery, KC_BATTERY_UNKNOWN);
         assert_eq!(unknown.last_seen_unix, 0);
         let _ = SystemTime::now();
+    }
+
+    #[test]
+    fn converts_keyboard() {
+        let mut s = DeviceStatus::new(0xD030, Protocol::Keyboard);
+        s.apply(
+            &crate::model::Reading {
+                product_id: Some(0x0A23),
+                battery: Some(55),
+                charging: Some(false),
+                online: Some(true),
+                ..Default::default()
+            },
+            UNIX_EPOCH,
+        );
+        let d = KcDevice::from(&s);
+        assert_eq!((d.product_id, d.interface_product_id), (0x0A23, 0xD030));
+        assert_eq!((d.protocol, d.battery, d.online), (4, 55, 1));
     }
 
     #[test]

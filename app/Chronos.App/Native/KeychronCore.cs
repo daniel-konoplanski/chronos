@@ -19,8 +19,11 @@ internal struct KcDevice
 /// <summary>Bindings for keychron_core.dll. The only place that knows about the DLL.</summary>
 internal static partial class KeychronCore
 {
-    public const uint AbiVersion = 2;
+    public const uint AbiVersion = 3;
     public const byte BatteryUnknown = 255;
+
+    /// <summary><c>KcDevice.Protocol</c> value for keyboards; 1–3 are mouse protocols.</summary>
+    public const byte ProtocolKeyboard = 4;
 
     private const string Dll = "keychron_core";
 
