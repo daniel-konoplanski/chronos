@@ -18,7 +18,7 @@ use std::time::{Duration, Instant, SystemTime};
 use hidapi::{HidApi, HidDevice};
 use log::{debug, info, warn};
 
-use crate::model::{MouseStatus, Protocol};
+use crate::model::{DeviceStatus, Protocol};
 use crate::protocol::VENDOR_ID;
 use crate::session::Session;
 
@@ -71,9 +71,9 @@ pub fn list_interfaces(api: &mut HidApi) -> hidapi::HidResult<Vec<InterfaceInfo>
         .collect())
 }
 
-type State = Arc<Mutex<HashMap<String, MouseStatus>>>;
+type State = Arc<Mutex<HashMap<String, DeviceStatus>>>;
 
-fn lock(state: &State) -> MutexGuard<'_, HashMap<String, MouseStatus>> {
+fn lock(state: &State) -> MutexGuard<'_, HashMap<String, DeviceStatus>> {
     // A poisoned lock only means a thread panicked mid-update; the map is still usable.
     state.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -110,8 +110,8 @@ impl Monitor {
     ///
     /// If the same mouse is visible through several interfaces (e.g. on cable
     /// and through its receiver), the online one with the newest reading wins.
-    pub fn snapshot(&self) -> Vec<MouseStatus> {
-        let mut by_mouse: HashMap<u16, MouseStatus> = HashMap::new();
+    pub fn snapshot(&self) -> Vec<DeviceStatus> {
+        let mut by_mouse: HashMap<u16, DeviceStatus> = HashMap::new();
         for s in lock(&self.state).values().filter(|s| s.is_known()) {
             match by_mouse.get(&s.product_id) {
                 Some(cur) if (cur.online, cur.last_seen) >= (s.online, s.last_seen) => {}
@@ -223,7 +223,7 @@ fn spawn_worker(
 ) -> JoinHandle<()> {
     lock(&state)
         .entry(iface.path.clone())
-        .or_insert_with(|| MouseStatus::new(iface.product_id, iface.protocol));
+        .or_insert_with(|| DeviceStatus::new(iface.product_id, iface.protocol));
 
     thread::Builder::new()
         .name(format!("kc-worker-{:04x}", iface.product_id))

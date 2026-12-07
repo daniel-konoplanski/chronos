@@ -11,5 +11,5 @@ pub mod monitor;
 pub mod protocol;
 pub mod session;
 
-pub use model::{FirmwareVersion, MouseStatus, Protocol, Reading};
+pub use model::{DeviceStatus, FirmwareVersion, Protocol, Reading};
 pub use monitor::{Config, InterfaceInfo, Monitor, list_interfaces};

@@ -78,9 +78,9 @@ impl Reading {
     }
 }
 
-/// Latest known status of one mouse, as seen through one HID interface.
+/// Latest known status of one device (mouse or keyboard), as seen through one HID interface.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MouseStatus {
+pub struct DeviceStatus {
     /// Product ID of the mouse. Falls back to the interface's product ID until
     /// the mouse reports its own.
     pub product_id: u16,
@@ -96,7 +96,7 @@ pub struct MouseStatus {
     pub last_seen: Option<SystemTime>,
 }
 
-impl MouseStatus {
+impl DeviceStatus {
     pub fn new(interface_product_id: u16, protocol: Protocol) -> Self {
         Self {
             product_id: interface_product_id,
@@ -169,7 +169,7 @@ mod tests {
     #[test]
     fn apply_keeps_fields_the_reading_lacks() {
         let now = SystemTime::now();
-        let mut s = MouseStatus::new(0xD030, Protocol::Bridge1k);
+        let mut s = DeviceStatus::new(0xD030, Protocol::Bridge1k);
         assert!(!s.is_known());
         s.apply(
             &Reading {

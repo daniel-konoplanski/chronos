@@ -9,7 +9,7 @@ use std::time::{Duration, SystemTime};
 
 use hidapi::HidApi;
 use keychron_core::session::Session;
-use keychron_core::{Config, Monitor, MouseStatus, list_interfaces};
+use keychron_core::{Config, DeviceStatus, Monitor, list_interfaces};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -75,7 +75,7 @@ fn once() -> Result<(), Box<dyn std::error::Error>> {
             }
         };
         let mut session = Session::new(dev, iface.protocol);
-        let mut status = MouseStatus::new(iface.product_id, iface.protocol);
+        let mut status = DeviceStatus::new(iface.product_id, iface.protocol);
         let readings = session.poll()?;
         let now = SystemTime::now();
         for r in &readings {
@@ -99,7 +99,7 @@ fn watch(interval: Duration) -> Result<(), Box<dyn std::error::Error>> {
         poll_interval: interval,
         ..Config::default()
     });
-    let mut last: Vec<MouseStatus> = Vec::new();
+    let mut last: Vec<DeviceStatus> = Vec::new();
     loop {
         std::thread::sleep(Duration::from_millis(500));
         let now = monitor.snapshot();
@@ -116,7 +116,7 @@ fn watch(interval: Duration) -> Result<(), Box<dyn std::error::Error>> {
     }
 }
 
-fn describe(s: &MouseStatus) -> String {
+fn describe(s: &DeviceStatus) -> String {
     let battery = s.battery.map_or("?".into(), |b| format!("{b}%"));
     format!(
         "mouse {:04x} via {:04x} ({}): battery {battery}{}{}{}",

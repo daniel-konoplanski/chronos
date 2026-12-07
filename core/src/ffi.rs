@@ -6,7 +6,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::{Duration, UNIX_EPOCH};
 
-use crate::model::MouseStatus;
+use crate::model::DeviceStatus;
 use crate::monitor::{Config, Monitor};
 
 /// Bumped whenever `KcDevice` or a function signature changes.
@@ -36,8 +36,8 @@ pub struct KcDevice {
     pub last_seen_unix: i64,
 }
 
-impl From<&MouseStatus> for KcDevice {
-    fn from(s: &MouseStatus) -> Self {
+impl From<&DeviceStatus> for KcDevice {
+    fn from(s: &DeviceStatus) -> Self {
         Self {
             product_id: s.product_id,
             interface_product_id: s.interface_product_id,
@@ -155,7 +155,7 @@ mod tests {
 
     #[test]
     fn converts_status() {
-        let mut s = MouseStatus::new(0xD030, Protocol::Bridge1k);
+        let mut s = DeviceStatus::new(0xD030, Protocol::Bridge1k);
         let t = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
         s.apply(
             &crate::model::Reading {
@@ -178,7 +178,7 @@ mod tests {
                 last_seen_unix: 1_700_000_000,
             }
         );
-        let unknown = KcDevice::from(&MouseStatus::new(1, Protocol::Mouse8k));
+        let unknown = KcDevice::from(&DeviceStatus::new(1, Protocol::Mouse8k));
         assert_eq!(unknown.battery, KC_BATTERY_UNKNOWN);
         assert_eq!(unknown.last_seen_unix, 0);
         let _ = SystemTime::now();
