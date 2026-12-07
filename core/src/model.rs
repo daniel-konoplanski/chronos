@@ -3,7 +3,7 @@
 use std::fmt;
 use std::time::SystemTime;
 
-/// Which Keychron mouse protocol an interface speaks. Chosen by HID usage page,
+/// Which Keychron protocol an interface speaks. Chosen by HID usage page,
 /// the same way Keychron Launcher does (see docs/protocol.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(u8)]
@@ -14,10 +14,12 @@ pub enum Protocol {
     Bridge1k = 2,
     /// Usage page 0xFF0A: 4K / 8K-Nordic receivers and mice.
     Mouse4k = 3,
+    /// Usage page 0xFF60: keyboards, on a Keychron Link or on their cable.
+    Keyboard = 4,
 }
 
 impl Protocol {
-    /// Finds the protocol for a HID interface, or `None` if it isn't a mouse interface.
+    /// Finds the protocol for a HID interface, or `None` if Chronos doesn't read it.
     pub fn from_usage(usage_page: u16, usage: u16) -> Option<Self> {
         match (usage_page, usage) {
             (crate::protocol::mouse8k::USAGE_PAGE, crate::protocol::mouse8k::USAGE) => {
@@ -29,8 +31,16 @@ impl Protocol {
             (crate::protocol::mouse4k::USAGE_PAGE, crate::protocol::mouse4k::USAGE) => {
                 Some(Self::Mouse4k)
             }
+            (crate::protocol::keyboard::USAGE_PAGE, crate::protocol::keyboard::USAGE) => {
+                Some(Self::Keyboard)
+            }
             _ => None,
         }
+    }
+
+    /// True for the keyboard interface, false for the mouse protocols.
+    pub fn is_keyboard(self) -> bool {
+        self == Self::Keyboard
     }
 }
 
@@ -40,6 +50,7 @@ impl fmt::Display for Protocol {
             Self::Mouse8k => "8K",
             Self::Bridge1k => "1K (Keychron Link)",
             Self::Mouse4k => "4K",
+            Self::Keyboard => "keyboard (raw HID)",
         })
     }
 }
@@ -62,12 +73,12 @@ impl fmt::Display for FirmwareVersion {
 /// report types carry only part of the status.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Reading {
-    /// Product ID of the mouse itself (not the receiver), when the report contains it.
+    /// Product ID of the device itself (not the receiver), when the report contains it.
     pub product_id: Option<u16>,
     /// Battery level 0–100. `None` if the report had no valid value.
     pub battery: Option<u8>,
     pub charging: Option<bool>,
-    /// Whether the mouse is reachable (awake and connected).
+    /// Whether the device is reachable (awake and connected).
     pub online: Option<bool>,
     pub firmware: Option<FirmwareVersion>,
 }
@@ -81,13 +92,13 @@ impl Reading {
 /// Latest known status of one device (mouse or keyboard), as seen through one HID interface.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeviceStatus {
-    /// Product ID of the mouse. Falls back to the interface's product ID until
-    /// the mouse reports its own.
+    /// Product ID of the device. Falls back to the interface's product ID until
+    /// the device reports its own.
     pub product_id: u16,
-    /// Product ID of the HID device we talk to (receiver, or the mouse on cable).
+    /// Product ID of the HID device we talk to (receiver, or the device on cable).
     pub interface_product_id: u16,
     pub protocol: Protocol,
-    /// Last valid battery level 0–100, kept while the mouse is offline.
+    /// Last valid battery level 0–100, kept while the device is offline.
     pub battery: Option<u8>,
     pub charging: bool,
     pub online: bool,
@@ -124,7 +135,7 @@ impl DeviceStatus {
         if let Some(b) = r.battery {
             self.battery = Some(b);
             self.last_seen = Some(now);
-            // A fresh battery value means the mouse answered.
+            // A fresh battery value means the device answered.
             self.online = true;
         }
         if let Some(o) = r.online {
@@ -132,9 +143,9 @@ impl DeviceStatus {
         }
     }
 
-    /// True once a mouse has been identified or has reported a battery level.
-    /// Interfaces that never got an answer (e.g. a receiver with nothing paired)
-    /// are hidden from snapshots.
+    /// True once a device has been identified or has reported a battery level.
+    /// Interfaces that never got an answer (e.g. a receiver with nothing paired,
+    /// or a keyboard without the battery firmware patch) are hidden from snapshots.
     pub fn is_known(&self) -> bool {
         self.battery.is_some() || self.product_id != self.interface_product_id
     }

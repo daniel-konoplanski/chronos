@@ -1,4 +1,4 @@
-//! Chronos core: reads the battery level of Keychron mice over USB HID.
+//! Chronos core: reads the battery level of Keychron mice and keyboards over USB HID.
 //!
 //! - [`protocol`]: pure request builders and reply parsers (documented in docs/protocol.md)
 //! - [`session`]: I/O for one opened HID interface

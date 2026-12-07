@@ -1,6 +1,6 @@
 //! Command-line tool for testing the core without the C# app.
 //!
-//!   kc-probe --list              list Keychron mouse interfaces
+//!   kc-probe --list              list Keychron mouse and keyboard interfaces
 //!   kc-probe --once              query every interface once and print the result
 //!   kc-probe [--interval N]      run the monitor and print changes (Ctrl+C to stop)
 //!   add -v for debug logs, -vv for raw reports
@@ -52,7 +52,7 @@ fn list() -> Result<(), Box<dyn std::error::Error>> {
     let mut api = HidApi::new()?;
     let found = list_interfaces(&mut api)?;
     if found.is_empty() {
-        println!("No Keychron mouse interfaces found.");
+        println!("No Keychron mouse or keyboard interfaces found.");
     }
     for i in found {
         println!(
@@ -106,7 +106,7 @@ fn watch(interval: Duration) -> Result<(), Box<dyn std::error::Error>> {
         if now != last {
             let t = humantime_now();
             if now.is_empty() {
-                println!("[{t}] no mice found yet");
+                println!("[{t}] no devices found yet");
             }
             for s in &now {
                 println!("[{t}] {}", describe(s));
@@ -119,7 +119,8 @@ fn watch(interval: Duration) -> Result<(), Box<dyn std::error::Error>> {
 fn describe(s: &DeviceStatus) -> String {
     let battery = s.battery.map_or("?".into(), |b| format!("{b}%"));
     format!(
-        "mouse {:04x} via {:04x} ({}): battery {battery}{}{}{}",
+        "{} {:04x} via {:04x} ({}): battery {battery}{}{}{}",
+        if s.protocol.is_keyboard() { "keyboard" } else { "mouse" },
         s.product_id,
         s.interface_product_id,
         s.protocol,

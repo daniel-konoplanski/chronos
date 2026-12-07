@@ -1,5 +1,5 @@
-//! Background monitoring: finds Keychron mouse interfaces, runs one worker
-//! thread per interface and keeps the latest status of each mouse.
+//! Background monitoring: finds Keychron mouse and keyboard interfaces, runs one
+//! worker thread per interface and keeps the latest status of each device.
 //!
 //! Threads:
 //! - supervisor: rescans HID devices every `scan_interval`, starts workers for
@@ -29,7 +29,7 @@ const MIN_POLL_INTERVAL: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Copy)]
 pub struct Config {
-    /// How often to ask each mouse for its battery level.
+    /// How often to ask each device for its battery level.
     pub poll_interval: Duration,
     /// How often to look for newly plugged-in receivers.
     pub scan_interval: Duration,
@@ -44,7 +44,7 @@ impl Default for Config {
     }
 }
 
-/// One HID interface that speaks a mouse protocol.
+/// One HID interface that speaks a protocol Chronos reads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InterfaceInfo {
     pub path: String,
@@ -53,7 +53,7 @@ pub struct InterfaceInfo {
     pub protocol: Protocol,
 }
 
-/// Lists all Keychron mouse interfaces currently plugged in.
+/// Lists all Keychron mouse and keyboard interfaces currently plugged in.
 pub fn list_interfaces(api: &mut HidApi) -> hidapi::HidResult<Vec<InterfaceInfo>> {
     api.reset_devices()?;
     api.add_devices(VENDOR_ID, 0)?;
@@ -106,27 +106,27 @@ impl Monitor {
         }
     }
 
-    /// Latest status of every known mouse, one entry per mouse.
+    /// Latest status of every known device, one entry per device.
     ///
-    /// If the same mouse is visible through several interfaces (e.g. on cable
+    /// If the same device is visible through several interfaces (e.g. on cable
     /// and through its receiver), the online one with the newest reading wins.
     pub fn snapshot(&self) -> Vec<DeviceStatus> {
-        let mut by_mouse: HashMap<u16, DeviceStatus> = HashMap::new();
+        let mut by_device: HashMap<u16, DeviceStatus> = HashMap::new();
         for s in lock(&self.state).values().filter(|s| s.is_known()) {
-            match by_mouse.get(&s.product_id) {
+            match by_device.get(&s.product_id) {
                 Some(cur) if (cur.online, cur.last_seen) >= (s.online, s.last_seen) => {}
                 _ => {
-                    by_mouse.insert(s.product_id, s.clone());
+                    by_device.insert(s.product_id, s.clone());
                 }
             }
         }
-        let mut list: Vec<_> = by_mouse.into_values().collect();
+        let mut list: Vec<_> = by_device.into_values().collect();
         list.sort_by_key(|s| s.product_id);
         list
     }
 
-    /// Returns how many mouse interfaces (receivers or mice on cable) are plugged in and open,
-    /// including those whose mouse hasn't answered yet.
+    /// Returns how many interfaces (receivers, or mice and keyboards on cable) are plugged in
+    /// and open, including those whose device hasn't answered yet.
     pub fn interface_count(&self) -> usize {
         lock(&self.state).len()
     }
