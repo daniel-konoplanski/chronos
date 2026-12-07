@@ -81,6 +81,7 @@ pub fn parse(d: &[u8]) -> Option<Reading> {
 mod tests {
     use super::*;
 
+    // spec: POLL-009
     #[test]
     fn requests() {
         let i = info_request(1);
@@ -90,6 +91,7 @@ mod tests {
         assert_eq!(&s[..2], &[0xB3, 0x06]);
     }
 
+    // spec: MOUSE-007
     #[test]
     fn full_status_battery_and_charging() {
         let mut d = [0u8; 54];
@@ -101,6 +103,7 @@ mod tests {
         assert!(is_full_status(&d));
     }
 
+    // spec: MOUSE-007
     #[test]
     fn info_product_id_and_firmware() {
         let d = [0x02, 0x06, 0x00, 0x34, 0x34, 0x49, 0xd0, 0x01, 0x01, 0x01];
@@ -109,6 +112,7 @@ mod tests {
         assert_eq!(r.firmware.unwrap().to_string(), "1.0.1");
     }
 
+    // spec: MOUSE-007
     #[test]
     fn base_report() {
         let r = parse(&[0xE2, 1, 1, 0, 83, 2, 3, 5]).unwrap();
@@ -122,6 +126,7 @@ mod tests {
         assert_eq!(r.battery, None);
     }
 
+    // spec: MOUSE-007
     #[test]
     fn status_report_filter() {
         let r = parse(&[0x41, 0, 0x8C, 1, 0, 1, 90, 0, 2, 3]).unwrap();
@@ -130,6 +135,7 @@ mod tests {
         assert_eq!(parse(&[0x41, 0, 0x81, 1, 0, 1, 90, 0, 2, 3]), None);
     }
 
+    // spec: MOUSE-007
     #[test]
     fn short_or_unknown_reports_are_ignored() {
         assert_eq!(parse(&[]), None);

@@ -76,6 +76,7 @@ mod tests {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
 
+    // spec: POLL-009
     #[test]
     fn request_bytes() {
         let r = info_request();
@@ -84,6 +85,7 @@ mod tests {
         assert!(r[2..].iter().all(|&b| b == 0));
     }
 
+    // spec: MOUSE-002, MOUSE-005
     #[test]
     fn parses_captured_info() {
         let r = parse_info(&CAPTURED_INFO).unwrap();
@@ -100,6 +102,7 @@ mod tests {
         );
     }
 
+    // spec: MOUSE-005
     #[test]
     fn charge_state_mapping() {
         let mut b = CAPTURED_INFO;
@@ -109,6 +112,7 @@ mod tests {
         }
     }
 
+    // spec: MOUSE-005
     #[test]
     fn rejects_other_reports() {
         assert_eq!(parse_info(&[]), None);
@@ -118,6 +122,7 @@ mod tests {
         assert_eq!(parse_info(&b), None);
     }
 
+    // spec: MOUSE-002, MOUSE-004
     #[test]
     fn parses_acks() {
         assert_eq!(parse_ack(&[0x54, 0xe4, 0x00, 0]), Some(Ack::Busy));

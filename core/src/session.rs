@@ -407,6 +407,7 @@ mod tests {
         s
     }
 
+    // spec: MOUSE-002
     #[test]
     fn reads_battery_after_busy_then_ready() {
         let mut s = session(FakeLink::new(vec![vec![&BUSY, &READY]]));
@@ -417,6 +418,7 @@ mod tests {
         assert_eq!(*s.dev.requests.borrow(), 1);
     }
 
+    // spec: MOUSE-003
     #[test]
     fn retries_once_when_the_first_request_times_out() {
         let mut s = session(FakeLink::new(vec![vec![&BUSY], vec![&BUSY, &READY]]));
@@ -425,6 +427,7 @@ mod tests {
         assert_eq!(*s.dev.requests.borrow(), 2);
     }
 
+    // spec: MOUSE-003
     #[test]
     fn gives_up_after_two_silent_attempts() {
         let mut s = session(FakeLink::new(vec![vec![], vec![]]));
@@ -432,6 +435,7 @@ mod tests {
         assert_eq!(*s.dev.requests.borrow(), 2);
     }
 
+    // spec: MOUSE-004
     #[test]
     fn other_status_means_no_reachable_mouse() {
         let mut s = session(FakeLink::new(vec![vec![&BUSY, &NO_MOUSE]]));
@@ -512,6 +516,7 @@ mod tests {
         s
     }
 
+    // spec: KBD-001, KBD-003, KBD-006
     #[test]
     fn keyboard_via_link_retries_lost_battery_request() {
         let mut s = keyboard_session(FakeKeyboard::new(vec![
@@ -527,6 +532,7 @@ mod tests {
         assert_eq!(*s.dev.sent.borrow(), [0xB2, 0xA4, 0xA4]);
     }
 
+    // spec: KBD-001
     #[test]
     fn keyboard_on_cable_skips_link_state_after_the_first_poll() {
         let mut s = keyboard_session(FakeKeyboard::new(vec![
@@ -541,6 +547,7 @@ mod tests {
         assert_eq!(*s.dev.sent.borrow(), [0xB2, 0xA4, 0xA4]);
     }
 
+    // spec: KBD-001
     #[test]
     fn link_without_connected_keyboard_is_offline() {
         let mut s = keyboard_session(FakeKeyboard::new(vec![(0xB2, vec![vec![B2_NONE]])]));
@@ -551,6 +558,7 @@ mod tests {
         assert_eq!(*s.dev.sent.borrow(), [0xB2]);
     }
 
+    // spec: KBD-004
     #[test]
     fn stock_firmware_gives_no_reading() {
         let mut s = keyboard_session(FakeKeyboard::new(vec![
@@ -561,6 +569,7 @@ mod tests {
         assert_eq!(*s.dev.sent.borrow(), [0xB2, 0xA4], "unhandled is final, no retry");
     }
 
+    // spec: KBD-003, KBD-005
     #[test]
     fn silent_device_behind_link_gives_no_reading() {
         // The M7 mouse ignores A4 (docs/protocol.md).
@@ -569,6 +578,7 @@ mod tests {
         assert_eq!(*s.dev.sent.borrow(), [0xB2, 0xA4, 0xA4]);
     }
 
+    // spec: KBD-006
     #[test]
     fn stale_keyboard_reply_is_discarded_before_a_request() {
         let kb = FakeKeyboard::new(vec![(0xB2, vec![vec![B2_KEYBOARD]])]);
@@ -577,6 +587,7 @@ mod tests {
         assert!(s.poll().unwrap().is_empty());
     }
 
+    // spec: MOUSE-001
     #[test]
     fn stale_acks_are_discarded_before_a_request() {
         let link = FakeLink::new(vec![vec![]]);

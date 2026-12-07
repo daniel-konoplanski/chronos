@@ -147,12 +147,14 @@ mod tests {
     use crate::model::Protocol;
     use std::time::SystemTime;
 
+    // spec: FFI-002
     #[test]
     fn layout_is_stable() {
         assert_eq!(std::mem::size_of::<KcDevice>(), 16);
         assert_eq!(std::mem::align_of::<KcDevice>(), 8);
     }
 
+    // spec: FFI-003, POLL-005
     #[test]
     fn converts_status() {
         let mut s = DeviceStatus::new(0xD030, Protocol::Bridge1k);
@@ -184,6 +186,7 @@ mod tests {
         let _ = SystemTime::now();
     }
 
+    // spec: FFI-003
     #[test]
     fn converts_keyboard() {
         let mut s = DeviceStatus::new(0xD030, Protocol::Keyboard);
@@ -202,6 +205,7 @@ mod tests {
         assert_eq!((d.protocol, d.battery, d.online), (4, 55, 1));
     }
 
+    // spec: FFI-006
     #[test]
     fn null_handles_are_rejected() {
         assert_eq!(

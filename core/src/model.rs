@@ -169,6 +169,7 @@ pub(crate) fn firmware(major: u8, minor_patch: u8) -> FirmwareVersion {
 mod tests {
     use super::*;
 
+    // spec: POLL-008
     #[test]
     fn battery_above_100_is_unknown() {
         assert_eq!(battery_percent(0), Some(0));
@@ -177,6 +178,7 @@ mod tests {
         assert_eq!(battery_percent(255), None);
     }
 
+    // spec: DISC-007, POLL-004, POLL-006
     #[test]
     fn apply_keeps_fields_the_reading_lacks() {
         let now = SystemTime::now();

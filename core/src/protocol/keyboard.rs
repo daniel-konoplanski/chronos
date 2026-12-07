@@ -100,6 +100,7 @@ mod tests {
         r
     }
 
+    // spec: KBD-008, POLL-009
     #[test]
     fn request_bytes() {
         let r = battery_request();
@@ -109,6 +110,7 @@ mod tests {
         assert_eq!(&link_state_request()[..2], &[0x00, 0xB2]);
     }
 
+    // spec: KBD-002
     #[test]
     fn parses_captured_link_states() {
         // K2 Max on one Link, M7 mouse on the other (2026-12-07).
@@ -118,6 +120,7 @@ mod tests {
         assert_eq!(parse_link_state(&mouse), Some(LinkState::Connected(0xD044)));
     }
 
+    // spec: KBD-002
     #[test]
     fn link_state_without_connected_device() {
         let off = report(&[0xb2, 0x01, 0x34, 0x34, 0x23, 0x0a, 0x00]);
@@ -125,6 +128,7 @@ mod tests {
         assert_eq!(parse_link_state(&report(&[0xb2, 0x00])), Some(LinkState::NoneConnected));
     }
 
+    // spec: KBD-002
     #[test]
     fn link_state_picks_first_connected_slot() {
         let r = report(&[
@@ -136,6 +140,7 @@ mod tests {
         assert_eq!(parse_link_state(&r), Some(LinkState::Connected(0x1260)));
     }
 
+    // spec: KBD-002
     #[test]
     fn link_state_ignores_slots_beyond_count_and_short_reports() {
         let r = report(&[0xb2, 0x01, 0, 0, 0, 0, 0, 0x34, 0x34, 0x23, 0x0a, 0x01]);
@@ -149,11 +154,13 @@ mod tests {
         assert_eq!(parse_link_state(&[]), None);
     }
 
+    // spec: KBD-001
     #[test]
     fn unhandled_means_not_a_link() {
         assert_eq!(parse_link_state(&report(&[0xff])), Some(LinkState::NotALink));
     }
 
+    // spec: KBD-007
     #[test]
     fn parses_captured_battery_replies() {
         let link = parse_battery(&report(&[0xa4, 0x37, 0xb6, 0x0e, 0x00, 0x04])).unwrap();
@@ -166,12 +173,14 @@ mod tests {
         assert_eq!(cable.charging, Some(true));
     }
 
+    // spec: KBD-007
     #[test]
     fn full_is_not_charging() {
         let r = parse_battery(&report(&[0xa4, 100, 0x68, 0x10, 0x02, 0x01])).unwrap();
         assert_eq!(r.charging, Some(false));
     }
 
+    // spec: KBD-007
     #[test]
     fn rejects_unhandled_and_short_battery_replies() {
         assert_eq!(parse_battery(&report(&[0xff])), None);
@@ -179,12 +188,14 @@ mod tests {
         assert_eq!(parse_battery(&[0xa4, 0x37, 0xb6, 0x0e]), None);
     }
 
+    // spec: KBD-007, POLL-008
     #[test]
     fn invalid_battery_value_is_unknown() {
         let r = parse_battery(&report(&[0xa4, 0xff, 0, 0, 0, 0x04])).unwrap();
         assert_eq!(r.battery, None);
     }
 
+    // spec: KBD-006
     #[test]
     fn reply_matching() {
         assert!(is_reply_to(0xA4, &[0xa4, 1]));

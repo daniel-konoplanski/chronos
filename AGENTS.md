@@ -13,8 +13,8 @@ chronos/
 ├─ core/     Rust crate `keychron_core` (cdylib): HID, Keychron protocol, device reader threads
 ├─ app/      C# .NET WinForms tray app: icons, drawing, hover text, menu, settings
 ├─ installer/ Inno Setup 6 script (chronos.iss) and build.ps1 (self-contained publish + ISCC)
-├─ tools/    Python probe scripts for working out the protocol (hidapi)
-└─ docs/     Protocol notes (docs/protocol.md), captures, step-by-step guides (docs/guides/)
+├─ tools/    Python probe scripts for working out the protocol (hidapi); check_spec.py
+└─ docs/     Protocol notes (docs/protocol.md), behaviour spec (docs/spec/), captures, step-by-step guides (docs/guides/)
 ```
 
 ### Split of responsibilities
@@ -76,6 +76,7 @@ dotnet build app\Chronos.App -c Release   # runs `cargo build --release` first, 
 app\Chronos.App\bin\Release\net10.0-windows\Chronos.exe
 dotnet build app\Chronos.App -p:SkipRustBuild=true   # reuse the existing DLL
 uv run --with hidapi python tools/probe_keyboard.py   # raw B2/A4 replies from every 0xFF60 interface
+python tools/check_spec.py                # spec requirements vs. tagged tests; must pass
 installer\build.ps1                       # installer\Output\Chronos-<version>-setup.exe (needs Inno Setup 6)
 ```
 
@@ -106,6 +107,16 @@ The C# project treats warnings as errors.
 | `monitor.rs` | Supervisor thread (rescans every 5 s) plus one worker thread per interface. Workers end on HID errors and get reopened; nothing panics on device errors. |
 | `ffi.rs` | The `kc_*` C interface. |
 | `bin/kc-probe.rs` | Command-line test tool. |
+
+## Specification
+
+`docs/spec/` holds the behaviour spec: numbered requirements (`KBD-003`, `TRAY-005`, …) with WHEN/THEN scenarios, one file per area, grouped like the repository: `core/` (Rust backend, including the FFI), `app/` (C# UI) and `installer/`. Its README defines the format.
+
+- A change in behaviour updates the matching requirement **in the same commit** as the code. New behaviour gets a new requirement. Never renumber or reuse an ID.
+- Tag each test that proves a requirement with `// spec: <ID>[, <ID>]` on the line above `#[test]`. Only tag tests that really prove it.
+- When a test is added for a requirement marked `Verified by: none` or `manual`, change it to `test`.
+- Byte layouts stay in `docs/protocol.md`; the spec links to them.
+- `python tools/check_spec.py` must pass before committing.
 
 ## Protocol knowledge
 

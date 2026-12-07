@@ -55,7 +55,7 @@ Chronos has two parts. A Rust library finds Keychron receivers and devices over 
 | `core/` | Rust | USB HID, the Keychron protocols, one background thread per device. Built as `keychron_core.dll`. |
 | `app/` | C# (.NET, WinForms) | Tray icon, hover text and menu |
 
-The protocol details (which bytes to send and where the battery level is in the reply) are in [docs/protocol.md](docs/protocol.md).
+The protocol details (which bytes to send and where the battery level is in the reply) are in [docs/protocol.md](docs/protocol.md). What Chronos does, requirement by requirement, is in the specification in [docs/spec/](docs/spec/README.md).
 
 ## Installation
 
@@ -130,13 +130,13 @@ chronos/
 ├─ core/    Rust library (keychron_core.dll) and the kc-probe command-line tool
 ├─ app/     C# tray app (Chronos.exe)
 ├─ installer/  Inno Setup script and build script for the installer
-├─ tools/   Python scripts for probing the protocol (probe_mouse.py, probe_keyboard.py)
-└─ docs/    Protocol notes, step-by-step guides (guides/), images
+├─ tools/   Python scripts for probing the protocol (probe_mouse.py, probe_keyboard.py) and checking the spec (check_spec.py)
+└─ docs/    Protocol notes, specification (spec/), step-by-step guides (guides/), images
 ```
 
 ## Contributing
 
-See [AGENTS.md](AGENTS.md) for project rules and the commit message format.
+See [AGENTS.md](AGENTS.md) for project rules and the commit message format. Changes in behaviour update the specification in [docs/spec/](docs/spec/README.md); check it with `python tools/check_spec.py`.
 
 ## Credits
 

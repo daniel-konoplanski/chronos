@@ -72,6 +72,7 @@ pub fn parse(d: &[u8]) -> Option<Reading> {
 mod tests {
     use super::*;
 
+    // spec: POLL-009
     #[test]
     fn request_layout_and_checksum() {
         let r = status_request(false);
@@ -87,6 +88,7 @@ mod tests {
         assert_eq!(w[64], 161u8.wrapping_sub(0x41 + 0x81 + 1));
     }
 
+    // spec: MOUSE-009
     #[test]
     fn nordic_status_reply() {
         let mut d = [0u8; 32];
@@ -103,6 +105,7 @@ mod tests {
         assert_eq!(r.charging, Some(true));
     }
 
+    // spec: MOUSE-009
     #[test]
     fn plain_4k_reply_has_no_product_id_and_maps_state_3() {
         let mut d = [0u8; 32];
@@ -117,6 +120,7 @@ mod tests {
         assert_eq!(r.battery, Some(50));
     }
 
+    // spec: MOUSE-009
     #[test]
     fn pushed_status() {
         let r = parse(&[0x01, 0, 0x8E, 1, 0, 0, 64, 0, 0]).unwrap();
@@ -125,6 +129,7 @@ mod tests {
         assert!(!is_status_reply(&[0x01, 0, 0x8E, 1, 0, 0, 64, 0, 0, 0, 0, 0]));
     }
 
+    // spec: MOUSE-009
     #[test]
     fn ignores_other_reports() {
         assert_eq!(parse(&[0x02, 0, 0x81, 1, 0, 0, 0]), None);
