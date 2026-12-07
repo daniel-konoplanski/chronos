@@ -10,6 +10,7 @@ Each fact is marked:
 Sources:
 - Keychron Launcher bundle `https://launcher.keychron.com/main.feac53d244a9d2a4.js` (checked 2026-12-06).
 - [keychron-tray-rs](https://gitlab.com/popsulfr/keychron-tray-rs) (GPL-3.0): used as a reference only, no code copied.
+- BatteryHub / Wireless-Device-Battery-Monitor (GPL-3.0, `src/drivers/keychron.cpp` and `docs/keychron_keyboard_firmware/`): used as a reference only for the keyboard battery command, no code copied.
 
 ## Conventions
 
@@ -188,21 +189,71 @@ Chronos does **not** send this yet. `0xA7` is a general Keychron command group o
 
 ---
 
-## Keyboards over the Keychron Link (usage page `0xFF60`) 🔬
+## Keyboards (usage page `0xFF60`, usage `0x61`) 🔬
 
-Only what's needed to see whether a keyboard is connected. Keyboard battery is still unknown.
+Confirmed on hardware: Keychron K2 Max ANSI White `0x0A23` with **patched firmware** (see below), through a Keychron Link `0xD030` (firmware `d.3.1`) and on the USB cable.
 
-| Command (32 bytes, report ID 0) | Reply | Example 🔬 |
+The same interface exists on the Keychron Link (it forwards to the keyboard) and on a keyboard plugged in with its cable. 🔬 Both Links on the test PC expose it next to `0x8C`, including the Link that has a mouse.
+
+32-byte reports **without report IDs**: writes are `[0x00, cmd, 0 …]` (33 bytes), reads return the 32 payload bytes directly. Replies echo the command in `d[0]`. Unknown commands are answered with `d[0] = 0xFF` (VIA "unhandled"). 🔬 Seen for `0xBC` on the Link.
+
+### Keychron Link commands 🔬
+
+Answered by the Link itself, not the keyboard.
+
+| Command | Reply | Example 🔬 |
 |---|---|---|
 | `0xB1` `FR_GET_PROTOCOL_VERSION` | `b1 01 00 …` | Protocol 1 |
-| `0xB2` `FR_GET_STATE` | `b2 01 <vid lo> <vid hi> <pid lo> <pid hi> <connected>` | `3434`, `0A23`, connected = 1 |
+| `0xB2` `FR_GET_STATE` | see below | |
 | `0xB3` `FR_GET_FW_VERSION` | ASCII string | `"d.3.0 Jun  7 2024 12:32:18"` |
 
-The standard VIA command `0x01` (`GET_PROTOCOL_VERSION`) got no reply through the Link. 🔬
+`0xB2` reply:
+
+| Field | Bytes |
+|---|---|
+| Slot count | `d[1]` 🔬 `1` on a Keychron Link. ❓ BatteryHub reports `3` on other receivers. |
+| Slot `i` (0–2), at `o = 2 + 5·i` | vendor ID `d[o+1] << 8 \| d[o]`, product ID `d[o+3] << 8 \| d[o+2]`, connected `d[o+4] == 1` |
+
+🔬 Examples (2026-12-07): `b2 01 34 34 23 0a 01` (K2 Max `0A23` connected) and `b2 01 34 34 44 d0 01` (M7 mouse `D044` connected, on the other Link). The Link lists mice here too, so `B2` alone doesn't say whether the device is a keyboard.
+
+❓ A keyboard on its cable answers `B2` with `FF` (BatteryHub). Chronos uses this to tell a Link from a keyboard.
+
+### Battery: `0xA4` `KC_GET_BATTERY` (patched firmware only) 🔬
+
+Stock Keychron firmware has **no** battery command, and it ignores every raw-HID request that arrives over 2.4 GHz (`WILRESS_RAW_ENABLE` is off). BatteryHub's QMK patch (`k5_max_battery.patch`, origin ldkv/qmk_firmware#1) adds `0xA4` and turns on forwarding. Build and flash steps for the K2 Max: [k2_max_firmware.md](k2_max_firmware.md).
+
+Request: `00 A4 00 …` (33 bytes). Reply:
+
+| Field | Bytes |
+|---|---|
+| Type | `d[0]` = `0xA4` |
+| **Battery %** | `d[1]` (estimated from the voltage) |
+| Voltage (mV) | `d[3] << 8 \| d[2]` |
+| **Charge state** | `d[4]`: `0` on battery, `1` charging, `2` full |
+| Transport | `d[5]`: 🔬 `1` = USB, `4` = 2.4 GHz |
+| Model ID | `d[6]`, `0` = not set |
+
+🔬 Captures on the K2 Max:
+
+| Path | Reply | Meaning |
+|---|---|---|
+| USB cable | `a4 4c 53 0f 01 01` | 76 %, 3923 mV, charging |
+| Link, 2.4 GHz | `a4 37 b6 0e 00 04` | 55 %, 3766 mV, on battery |
+| Link, 2.4 GHz | `a4 34 9f 0e 00 04` | 52 %, 3743 mV, on battery |
+
+The percentage reads high while charging, because the voltage rises.
+
+🔬 **The first request after idle can be lost.** One run of `tools/probe_keyboard.py` got no reply to `A4`; the next run a few seconds later was answered at once. Chronos sends `A4` up to twice, draining stale input before each try.
+
+🔬 **A4 to a mouse through the Link:** sent twice to the Link whose `B2` lists the M7 `D044`. There was no reply either time, and the mouse kept answering the 1K battery request normally (36 %). Chronos therefore sends `A4` to whatever `B2` lists, without a guard.
+
+❓ Stock keyboard firmware answers `A4` on the cable with `FF` ("unhandled"), according to BatteryHub. 🔬 Through the Link it doesn't answer at all.
+
+The standard VIA command `0x01` (`GET_PROTOCOL_VERSION`) got no reply through the Link with stock keyboard firmware. 🔬
 
 ## Open questions ❓
 
 1. 1K: the reply and ready status when the mouse is switched off or asleep, and the charge-state value while charging.
 2. 8K: whether the mouse sends battery changes on its own, and what the info `target` byte selects.
 3. 4K / 8K-Nordic: whether the interface really has no report IDs, and which `0x01`/`0x41` variant a receiver needs.
-4. Keyboard battery over the Link.
+4. Keyboards: whether a keyboard on its cable really answers `B2` with `FF`.
