@@ -38,7 +38,7 @@ Other mice on the Keychron Link, Ultra-Link 8K and 4K receivers should work too,
 
 ### Keyboards need patched firmware
 
-Stock Keychron keyboard firmware doesn't report its battery over the 2.4 GHz Link, so Chronos can't read it. A small QMK patch adds a battery command. [docs/k2_max_firmware.md](docs/k2_max_firmware.md) shows how to build and flash it for the K2 Max. Other Keychron QMK keyboards work the same way, with their own build target.
+Stock Keychron keyboard firmware doesn't report its battery over the 2.4 GHz Link, so Chronos can't read it. A small QMK patch adds a battery command. [docs/guides/keyboard_firmware.md](docs/guides/keyboard_firmware.md) shows how to build and flash it. It covers the K Max, K HE and K version 3/6 keyboards with 2.4 GHz; only the K2 Max has been tested with Chronos so far.
 
 > **A firmware update from Keychron Launcher removes the patch.** Rebuild and flash again afterwards.
 
@@ -116,7 +116,7 @@ chronos/
 ├─ core/    Rust library (keychron_core.dll) and the kc-probe command-line tool
 ├─ app/     C# tray app (Chronos.exe)
 ├─ tools/   Python scripts for probing the protocol (probe_mouse.py, probe_keyboard.py)
-└─ docs/    Protocol notes, keyboard firmware steps, images
+└─ docs/    Protocol notes, step-by-step guides (guides/), images
 ```
 
 ## Contributing
@@ -132,4 +132,4 @@ See [AGENTS.md](AGENTS.md) for project rules and the commit message format.
 
 [MIT](LICENSE).
 
-The keyboard firmware patch described in [docs/k2_max_firmware.md](docs/k2_max_firmware.md) isn't part of this repository. It's GPL-licensed, like QMK itself.
+The keyboard firmware patch described in [docs/guides/keyboard_firmware.md](docs/guides/keyboard_firmware.md) isn't part of this repository. It's GPL-licensed, like QMK itself.

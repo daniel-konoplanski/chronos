@@ -13,7 +13,7 @@ chronos/
 ├─ core/     Rust crate `keychron_core` (cdylib): HID, Keychron protocol, device reader threads
 ├─ app/      C# .NET WinForms tray app: icons, drawing, hover text, menu, settings
 ├─ tools/    Python probe scripts for working out the protocol (hidapi)
-└─ docs/     Protocol notes (docs/protocol.md), captures, keyboard firmware steps (docs/k2_max_firmware.md)
+└─ docs/     Protocol notes (docs/protocol.md), captures, step-by-step guides (docs/guides/)
 ```
 
 ### Split of responsibilities
@@ -114,7 +114,7 @@ Current status (details and confirmation level for each fact are in `docs/protoc
 | `0x008C` Keychron Link | 1K, feature reports | Implemented, **confirmed on hardware** (Link `0xD030` + mouse `0xD044`) |
 | `0xFFC1` Ultra-Link 8K / 8K mice | 8K | Implemented from the Launcher code, not yet tested by us |
 | `0xFF0A` 4K / 8K-Nordic | 4K | Implemented from the Launcher code, not yet tested by us |
-| `0xFF60` keyboards | Raw HID `B2` + `A4` | Implemented, **confirmed on hardware** (K2 Max `0x0A23` via Link `0xD030` and on cable). Needs **patched keyboard firmware** (`docs/k2_max_firmware.md`) |
+| `0xFF60` keyboards | Raw HID `B2` + `A4` | Implemented, **confirmed on hardware** (K2 Max `0x0A23` via Link `0xD030` and on cable). Needs **patched keyboard firmware** (`docs/guides/keyboard_firmware.md`) |
 | `0xFF60` trackballs (`v1`) | VIA | Not implemented (needs a product ID list, see docs) |
 
 Don't implement anything for trackballs until it's written down in `docs/protocol.md`. Never send commands other than the documented read-only "get" requests.
