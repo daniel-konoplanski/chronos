@@ -2,7 +2,8 @@
 name = "keychron_core"
 version = "0.1.0"
 edition = "2024"
-description = "Reads the battery level of Keychron mice over USB HID (Chronos core)"
+description = "Reads the battery level of Keychron mice and keyboards over USB HID (Chronos core)"
+license = "MIT"
 publish = false
 
 [lib]
