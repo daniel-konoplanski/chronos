@@ -1,7 +1,13 @@
-# Chronos
+<p align="center">
+  <img src="docs/images/logo.png" alt="Chronos logo: an hourglass on a keycap" width="128" height="128">
+</p>
+
+<h1 align="center">Chronos</h1>
 
 <!-- One sentence: what Chronos is. -->
-A small Windows tray app that shows the battery level of Keychron mice and keyboards connected over 2.4 GHz.
+<p align="center">
+  A small Windows tray app that shows the battery level of Keychron mice and keyboards connected over 2.4 GHz.
+</p>
 
 > **Status:** <!-- planning | in development | usable --> planning
 
