@@ -59,13 +59,15 @@ The protocol details (which bytes to send and where the battery level is in the 
 
 ## Installation
 
-There are no ready-made downloads yet. Build it from source (see [Building from source](#building-from-source)).
+There are no ready-made downloads yet. Build the installer yourself (see [Building the installer](#building-the-installer)), then run `Chronos-<version>-setup.exe`:
 
-To run it on another PC:
-1. Copy the whole build folder `app\Chronos.App\bin\Release\net10.0-windows\`. `Chronos.exe` needs the other files next to it, including `keychron_core.dll`.
-2. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+- It installs to `C:\Program Files\Chronos` by default. You can pick another folder on the *Select Destination Location* page.
+- It asks for administrator rights, because it installs for all users.
+- **Start Chronos when Windows starts (all users)** is ticked by default. Untick it to start Chronos yourself from the Start menu. Run the installer again to change this later.
+- The .NET runtime is included, so nothing else needs to be installed.
+- The installer isn't code-signed, so Windows SmartScreen may say *Windows protected your PC*. Click **More info → Run anyway**.
 
-To start Chronos with Windows, press Win+R, type `shell:startup`, and put a shortcut to `Chronos.exe` in the folder that opens.
+To update, run the installer of the new version; it replaces the old one and keeps your choices. To uninstall, use *Settings → Apps → Installed apps → Chronos*. The log in `%LOCALAPPDATA%\Chronos\` is left in place.
 
 ## Usage
 
@@ -101,7 +103,19 @@ dotnet build app\Chronos.App -c Release   # also builds the Rust core and copies
 app\Chronos.App\bin\Release\net10.0-windows\Chronos.exe
 ```
 
-Rust core only (tests and the `kc-probe` command-line tool):
+### Building the installer
+
+Also needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`).
+
+```powershell
+installer\build.ps1   # -> installer\Output\Chronos-<version>-setup.exe
+```
+
+It publishes a self-contained `Chronos.exe` (with the .NET runtime inside) and `keychron_core.dll` into `installer\publish\`, then builds the installer from `installer\chronos.iss`. The version comes from `<Version>` in `app\Chronos.App\Chronos.App.csproj`.
+
+### Rust core only
+
+Tests and the `kc-probe` command-line tool:
 
 ```powershell
 cd core
@@ -115,6 +129,7 @@ cargo run --bin kc-probe -- --once
 chronos/
 ├─ core/    Rust library (keychron_core.dll) and the kc-probe command-line tool
 ├─ app/     C# tray app (Chronos.exe)
+├─ installer/  Inno Setup script and build script for the installer
 ├─ tools/   Python scripts for probing the protocol (probe_mouse.py, probe_keyboard.py)
 └─ docs/    Protocol notes, step-by-step guides (guides/), images
 ```

@@ -12,6 +12,7 @@ Chronos is a Windows tray app that shows the battery level of Keychron mice and 
 chronos/
 ├─ core/     Rust crate `keychron_core` (cdylib): HID, Keychron protocol, device reader threads
 ├─ app/      C# .NET WinForms tray app: icons, drawing, hover text, menu, settings
+├─ installer/ Inno Setup 6 script (chronos.iss) and build.ps1 (self-contained publish + ISCC)
 ├─ tools/    Python probe scripts for working out the protocol (hidapi)
 └─ docs/     Protocol notes (docs/protocol.md), captures, step-by-step guides (docs/guides/)
 ```
@@ -75,7 +76,10 @@ dotnet build app\Chronos.App -c Release   # runs `cargo build --release` first, 
 app\Chronos.App\bin\Release\net10.0-windows\Chronos.exe
 dotnet build app\Chronos.App -p:SkipRustBuild=true   # reuse the existing DLL
 uv run --with hidapi python tools/probe_keyboard.py   # raw B2/A4 replies from every 0xFF60 interface
+installer\build.ps1                       # installer\Output\Chronos-<version>-setup.exe (needs Inno Setup 6)
 ```
+
+The installer installs to Program Files (admin, folder can be changed) and offers "Start with Windows" for all users as an HKLM `Run` value. Never change its `AppId`; bump `<Version>` in the csproj for a release.
 
 The C# project treats warnings as errors.
 
