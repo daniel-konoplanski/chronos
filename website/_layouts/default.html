@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include head.html %}
+</head>
+<body class="{{ page.body_class | default: 'doc' }}">
+  <a class="skip-link" href="#content">Skip to content</a>
+  {% include header.html %}
+  <div class="nav-scrim" hidden></div>
+  <div class="shell">
+    {% include sidebar.html %}
+    <main id="content" class="main" tabindex="-1">
+      {{ content }}
+      <footer class="site-footer">
+        <p>Chronos is MIT licensed and not affiliated with Keychron.</p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

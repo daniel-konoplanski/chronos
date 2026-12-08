@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/logo.png" alt="Chronos logo: an hourglass on a keycap" width="128" height="128">
+  <img src="website/images/logo.png" alt="Chronos logo: an hourglass on a keycap" width="128" height="128">
 </p>
 
 <h1 align="center">Chronos</h1>
@@ -11,7 +11,7 @@
 > **Status:** in development. Works with the devices under [Supported devices](#supported-devices).
 
 <!-- Screenshot of the tray icons and hover text goes here. -->
-<!-- ![Tray icons](docs/images/tray.png) -->
+<!-- ![Tray icons](website/images/tray.png) -->
 
 ## Why
 
@@ -38,7 +38,7 @@ Other mice on the Keychron Link, Ultra-Link 8K and 4K receivers should work too,
 
 ### Keyboards need patched firmware
 
-Stock Keychron keyboard firmware doesn't report its battery over the 2.4 GHz Link, so Chronos can't read it. A small QMK patch adds a battery command. [docs/guides/keyboard_firmware.md](docs/guides/keyboard_firmware.md) shows how to build and flash it. It covers the K Max, K HE and K version 3/6 keyboards with 2.4 GHz; only the K2 Max has been tested with Chronos so far.
+Stock Keychron keyboard firmware doesn't report its battery over the 2.4 GHz Link, so Chronos can't read it. A small QMK patch adds a battery command. [website/keyboard-firmware.md](website/keyboard-firmware.md) shows how to build and flash it. It covers the K Max, K HE and K version 3/6 keyboards with 2.4 GHz; only the K2 Max has been tested with Chronos so far.
 
 > **A firmware update from Keychron Launcher removes the patch.** Rebuild and flash again afterwards.
 
@@ -131,7 +131,8 @@ chronos/
 ├─ app/     C# tray app (Chronos.exe)
 ├─ installer/  Inno Setup script and build script for the installer
 ├─ tools/   Python scripts for probing the protocol (probe_mouse.py, probe_keyboard.py) and checking the spec (check_spec.py)
-└─ docs/    Protocol notes, specification (spec/), step-by-step guides (guides/), images
+├─ docs/    Developer docs: protocol notes and the behaviour spec (spec/)
+└─ website/ The documentation website (GitHub Pages), including the keyboard firmware guide
 ```
 
 ## Contributing
@@ -147,4 +148,4 @@ See [AGENTS.md](AGENTS.md) for project rules and the commit message format. Chan
 
 [MIT](LICENSE).
 
-The keyboard firmware patch described in [docs/guides/keyboard_firmware.md](docs/guides/keyboard_firmware.md) isn't part of this repository. It's GPL-licensed, like QMK itself.
+The keyboard firmware patch described in [website/keyboard-firmware.md](website/keyboard-firmware.md) isn't part of this repository. It's GPL-licensed, like QMK itself.

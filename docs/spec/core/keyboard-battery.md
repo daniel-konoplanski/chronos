@@ -1,6 +1,6 @@
 # Keyboard battery
 
-How the core reads a keyboard's battery level on the raw-HID interface (usage page `0xFF60`), either through a Keychron Link or with the keyboard on its cable. Stock Keychron firmware has no battery command; this needs the patched firmware from [../guides/keyboard_firmware.md](../../guides/keyboard_firmware.md). Byte layouts: [protocol.md → "Keyboards"](../../protocol.md). Code: `core/src/protocol/keyboard.rs`, `core/src/session.rs`.
+How the core reads a keyboard's battery level on the raw-HID interface (usage page `0xFF60`), either through a Keychron Link or with the keyboard on its cable. Stock Keychron firmware has no battery command; this needs the patched firmware from [website/keyboard-firmware.md](../../../website/keyboard-firmware.md). Byte layouts: [protocol.md → "Keyboards"](../../protocol.md). Code: `core/src/protocol/keyboard.rs`, `core/src/session.rs`.
 
 Confirmed on hardware with a K2 Max (`0x0A23`) through a Keychron Link `0xD030` and on its cable.
 

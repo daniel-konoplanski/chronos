@@ -14,7 +14,8 @@ chronos/
 ├─ app/      C# .NET WinForms tray app: icons, drawing, hover text, menu, settings
 ├─ installer/ Inno Setup 6 script (chronos.iss) and build.ps1 (self-contained publish + ISCC)
 ├─ tools/    Python probe scripts for working out the protocol (hidapi); check_spec.py
-└─ docs/     Protocol notes (docs/protocol.md), behaviour spec (docs/spec/), captures, step-by-step guides (docs/guides/)
+├─ docs/     Developer docs, not published: protocol notes (docs/protocol.md) and behaviour spec (docs/spec/)
+└─ website/  User docs, published to GitHub Pages (Jekyll): install, usage, devices, troubleshooting, keyboard firmware guide
 ```
 
 ### Split of responsibilities
@@ -78,6 +79,7 @@ dotnet build app\Chronos.App -p:SkipRustBuild=true   # reuse the existing DLL
 uv run --with hidapi python tools/probe_keyboard.py   # raw B2/A4 replies from every 0xFF60 interface
 python tools/check_spec.py                # spec requirements vs. tagged tests; must pass
 installer\build.ps1                       # installer\Output\Chronos-<version>-setup.exe (needs Inno Setup 6)
+cd website; bundle exec jekyll serve      # preview the website at http://localhost:4000/chronos/ (needs Ruby)
 ```
 
 The installer installs to Program Files (admin, folder can be changed) and offers "Start with Windows" for all users as an HKLM `Run` value. Never change its `AppId`; bump `<Version>` in the csproj for a release.
@@ -118,6 +120,14 @@ The C# project treats warnings as errors.
 - Byte layouts stay in `docs/protocol.md`; the spec links to them.
 - `python tools/check_spec.py` must pass before committing.
 
+## Website
+
+`website/` is the GitHub Pages site for users, deployed by `.github/workflows/pages.yml` on every push to `main` that changes it. `docs/` is for contributors and isn't published.
+
+- Write for people who use Chronos, not for people who build it: no requirement IDs, byte layouts or code paths. Link to `docs/` on GitHub when a page needs them.
+- When a change alters what users see (hover text, installer options, supported devices), update the matching page in `website/` in the same commit as the spec.
+- Sidebar order lives in `website/_data/nav.yml`. A new page needs an entry there.
+
 ## Protocol knowledge
 
 Write down **all** protocol findings in `docs/protocol.md`: request bytes, reply offsets, which device/firmware they apply to, and how each was confirmed. Never guess byte offsets in code. Every offset used in `core/` must be listed there.
@@ -129,7 +139,7 @@ Current status (details and confirmation level for each fact are in `docs/protoc
 | `0x008C` Keychron Link | 1K, feature reports | Implemented, **confirmed on hardware** (Link `0xD030` + mouse `0xD044`) |
 | `0xFFC1` Ultra-Link 8K / 8K mice | 8K | Implemented from the Launcher code, not yet tested by us |
 | `0xFF0A` 4K / 8K-Nordic | 4K | Implemented from the Launcher code, not yet tested by us |
-| `0xFF60` keyboards | Raw HID `B2` + `A4` | Implemented, **confirmed on hardware** (K2 Max `0x0A23` via Link `0xD030` and on cable). Needs **patched keyboard firmware** (`docs/guides/keyboard_firmware.md`) |
+| `0xFF60` keyboards | Raw HID `B2` + `A4` | Implemented, **confirmed on hardware** (K2 Max `0x0A23` via Link `0xD030` and on cable). Needs **patched keyboard firmware** (`website/keyboard-firmware.md`) |
 | `0xFF60` trackballs (`v1`) | VIA | Not implemented (needs a product ID list, see docs) |
 
 Don't implement anything for trackballs until it's written down in `docs/protocol.md`. Never send commands other than the documented read-only "get" requests.

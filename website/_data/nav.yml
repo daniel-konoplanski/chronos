@@ -1,0 +1,31 @@
+# Sidebar order. Previous/next links at the bottom of each page follow the
+# internal pages in this order; items with `external: true` are skipped.
+- title: Start here
+  pages:
+    - title: Overview
+      url: /
+    - title: Getting started
+      url: /getting-started.html
+    - title: Using Chronos
+      url: /usage.html
+- title: Devices
+  pages:
+    - title: Supported devices
+      url: /devices.html
+    - title: Patching keyboard firmware
+      url: /keyboard-firmware.html
+- title: Help
+  pages:
+    - title: Troubleshooting
+      url: /troubleshooting.html
+- title: Project
+  pages:
+    - title: Releases
+      url: https://github.com/daniel-konoplanski/chronos/releases
+      external: true
+    - title: Source and contributing
+      url: https://github.com/daniel-konoplanski/chronos#contributing
+      external: true
+    - title: Developer docs
+      url: https://github.com/daniel-konoplanski/chronos/tree/main/docs
+      external: true

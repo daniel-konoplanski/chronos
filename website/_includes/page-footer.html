@@ -1,0 +1,30 @@
+{%- assign flat = "" | split: "" -%}
+{%- for section in site.data.nav -%}
+  {%- for item in section.pages -%}
+    {%- unless item.external -%}{%- assign flat = flat | push: item -%}{%- endunless -%}
+  {%- endfor -%}
+{%- endfor -%}
+{%- assign prev = nil -%}
+{%- assign next = nil -%}
+{%- for item in flat -%}
+  {%- if item.url == page.url -%}
+    {%- assign i = forloop.index0 -%}
+    {%- if i > 0 -%}{%- assign p = i | minus: 1 -%}{%- assign prev = flat[p] -%}{%- endif -%}
+    {%- assign n = i | plus: 1 -%}{%- assign next = flat[n] -%}
+  {%- endif -%}
+{%- endfor -%}
+<footer class="page-footer">
+  {%- if page.path and page.path != "404.html" %}
+  <a class="edit-link" href="https://github.com/{{ site.repository }}/edit/main/website/{{ page.path }}">Edit this page on GitHub</a>
+  {%- endif %}
+  {%- if prev or next %}
+  <nav class="pager" aria-label="Previous and next pages">
+    {%- if prev %}
+    <a class="pager-prev" href="{{ prev.url | relative_url }}" rel="prev"><span>Previous</span>{{ prev.title }}</a>
+    {%- endif %}
+    {%- if next %}
+    <a class="pager-next" href="{{ next.url | relative_url }}" rel="next"><span>Next</span>{{ next.title }}</a>
+    {%- endif %}
+  </nav>
+  {%- endif %}
+</footer>

@@ -1,0 +1,51 @@
+---
+layout: default
+body_class: home
+---
+{%- assign repo_url = "https://github.com/" | append: site.repository -%}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-text">
+    <img class="hero-logo" src="{{ '/images/logo.png' | relative_url }}" alt="" width="88" height="88">
+    <h1 id="hero-title">Chronos</h1>
+    <p class="hero-lede">Battery levels of your Keychron mouse and keyboard, one hover away in the Windows tray. Works through the 2.4&nbsp;GHz Keychron Link and over the cable.</p>
+    <div class="hero-actions">
+      <a class="button button-primary" href="{{ repo_url }}/releases/latest">Download for Windows</a>
+      <a class="button" href="{{ '/getting-started.html' | relative_url }}">Get started</a>
+    </div>
+  </div>
+
+  <figure class="tray-demo">
+    <div class="tray-stage">
+      <div class="tray-tooltip" aria-live="polite">
+        <span data-line>Chronos</span>
+        <span data-line>Keyboard: 52%</span>
+        <span data-line>Mouse: 26%</span>
+      </div>
+      <div class="taskbar" aria-hidden="true">
+        <span class="tray-item tray-chevron"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="tray-item tray-chronos"><img src="{{ '/images/logo.png' | relative_url }}" alt="" width="18" height="18"></span>
+        <span class="tray-item tray-system">
+          <svg width="15" height="15" viewBox="0 0 16 16"><path d="M1.5 6a9.5 9.5 0 0 1 13 0M3.8 8.5a6.2 6.2 0 0 1 8.4 0M6.1 11a3 3 0 0 1 3.8 0" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="8" cy="13.2" r=".9" fill="currentColor"/></svg>
+          <svg width="15" height="15" viewBox="0 0 16 16"><path d="M2 6h2.5L8 3v10L4.5 10H2Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M10.5 5.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6.3 6.3 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </span>
+        <span class="tray-clock"><span>14:05</span><span>08/12/2026</span></span>
+      </div>
+    </div>
+    <figcaption>
+      <fieldset class="tray-states">
+        <legend>What the hover text says when</legend>
+        <label><input type="radio" name="tray-state" value="online" checked><span>Both online</span></label>
+        <label><input type="radio" name="tray-state" value="charging"><span>Charging</span></label>
+        <label><input type="radio" name="tray-state" value="asleep"><span>Mouse asleep</span></label>
+        <label><input type="radio" name="tray-state" value="none"><span>No receiver</span></label>
+      </fieldset>
+    </figcaption>
+  </figure>
+</section>
+
+<div class="doc-grid home-grid">
+  <article class="content">
+    {{ content }}
+    {% include page-footer.html %}
+  </article>
+</div>

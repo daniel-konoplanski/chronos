@@ -220,7 +220,7 @@ Answered by the Link itself, not the keyboard.
 
 ### Battery: `0xA4` `KC_GET_BATTERY` (patched firmware only)
 
-Stock Keychron firmware has **no** battery command, and it ignores every raw-HID request that arrives over 2.4 GHz (`WILRESS_RAW_ENABLE` is off). BatteryHub's QMK patch (`k5_max_battery.patch`, origin ldkv/qmk_firmware#1) adds `0xA4` and turns on forwarding. Build and flash steps for Keychron K keyboards: [guides/keyboard_firmware.md](guides/keyboard_firmware.md).
+Stock Keychron firmware has **no** battery command, and it ignores every raw-HID request that arrives over 2.4 GHz (`WILRESS_RAW_ENABLE` is off). BatteryHub's QMK patch (`k5_max_battery.patch`, origin ldkv/qmk_firmware#1) adds `0xA4` and turns on forwarding. Build and flash steps for Keychron K keyboards: [website/keyboard-firmware.md](../website/keyboard-firmware.md).
 
 Request: `00 A4 00 …` (33 bytes). Reply:
 

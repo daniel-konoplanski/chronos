@@ -8,7 +8,7 @@ The examples use the K2 Max ANSI White. For any other model, swap in your own mo
 - Patch: `k5_max_battery.patch` from BatteryHub's `docs/keychron_keyboard_firmware/` folder (originally [ldkv/qmk_firmware#1](https://github.com/ldkv/qmk_firmware/pull/1)), GPL-2.0-or-later like QMK
 
 What the patch does:
-- adds the raw HID command `0xA4` (`KC_GET_BATTERY`), reply `[A4][percent][mV lo][mV hi][0 = on battery / 1 = charging / 2 = full][transport][model id]`, details in [protocol.md](../protocol.md) under "Keyboards";
+- adds the raw HID command `0xA4` (`KC_GET_BATTERY`), reply `[A4][percent][mV lo][mV hi][0 = on battery / 1 = charging / 2 = full][transport][model id]`, details in the [protocol notes](https://github.com/daniel-konoplanski/chronos/blob/main/docs/protocol.md#keyboards-usage-page-0xff60-usage-0x61) under "Keyboards";
 - passes raw HID requests that arrive over the wireless link to the keyboard's handler. Stock firmware ignores them.
 
 Nothing else changes: keymaps, lighting and Keychron Launcher keep working.
@@ -118,7 +118,7 @@ The bootloader is built into the chip, so a bad flash can't brick the keyboard. 
 ## 7. Check it
 
 1. Switch the keyboard back to **2.4 GHz** and press a key to wake it.
-2. In this repository, run:
+2. In a clone of the [Chronos repository](https://github.com/daniel-konoplanski/chronos), run:
 
    ```sh
    uv run --with hidapi python tools/probe_keyboard.py

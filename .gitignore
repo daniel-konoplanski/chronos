@@ -18,3 +18,8 @@ probe-log*.txt
 # Installer build output
 /installer/publish/
 /installer/Output/
+
+# Jekyll preview of the website
+/website/_site/
+/website/.jekyll-cache/
+/website/Gemfile.lock

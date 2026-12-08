@@ -1,7 +1,7 @@
 """Probe Keychron raw-HID interfaces (usage page 0xFF60) for keyboard battery.
 
 Sends B2 (Keychron Link state) and then A4 (KC_GET_BATTERY, needs patched
-keyboard firmware, see docs/guides/keyboard_firmware.md) to every 0xFF60/0x61 interface
+keyboard firmware, see website/keyboard-firmware.md) to every 0xFF60/0x61 interface
 and prints the raw replies. Both are read-only "get" requests; see
 docs/protocol.md -> "Keyboards (usage page 0xFF60)".
 
