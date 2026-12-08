@@ -2,7 +2,7 @@
 
 Everything Chronos knows about the Keychron HID protocol. **Every byte offset used in `core/` must be documented here first** (see `AGENTS.md`).
 
-Each fact is marked:
+Facts in the text are marked:
 - ✅ **Launcher**: read directly from the Keychron Launcher JavaScript.
 - 🔬 **Hardware**: checked on a real device (which device is noted).
 - ❓ **Unverified**: an assumption that still needs checking.
@@ -21,7 +21,7 @@ Sources:
 - On Windows, `hidapi` pads output and feature reports to the interface's maximum report length.
 - Battery values above 100 mean "no valid reading". Chronos treats them as unknown.
 
-## How the Launcher chooses a mouse protocol ✅
+## How the Launcher chooses a mouse protocol
 
 The Launcher looks at which HID collections a device exposes (`createByMouse`, `detectProtocol`):
 
@@ -38,11 +38,11 @@ Chronos selects the protocol the same way, **by interface, not by a list of mode
 
 ---
 
-## 1K protocol: Keychron Link (usage page `0x8C`) 🔬
+## 1K protocol: Keychron Link (usage page `0x8C`)
 
-Confirmed on hardware: Keychron Link `0xD030` with mouse `0xD044`. The value read (31 %) matches what Keychron Launcher showed.
+Request formats come from the Keychron Launcher code. Confirmed on hardware: Keychron Link `0xD030` with mouse `0xD044`. The value read (31 %) matches what Keychron Launcher showed.
 
-### Report descriptor 🔬
+### Report descriptor
 
 | Report ID | Kind | Data bytes | Use |
 |---|---|---|---|
@@ -53,7 +53,7 @@ Confirmed on hardware: Keychron Link `0xD030` with mouse `0xD044`. The value rea
 | `0x52` | Feature | 64 | Long commands |
 | `0x53` | Feature | 999 | Firmware update |
 
-### Transport ✅🔬
+### Transport
 
 Commands are **feature reports** (the Launcher's "1k receiver" transceiver):
 1. `send_feature_report([0x51, cmd, …])`, padded to 20 data bytes.
@@ -62,12 +62,12 @@ Commands are **feature reports** (the Launcher's "1k receiver" transceiver):
    - `0x01`: ready, read the reply. 🔬 Arrives about 2–8 ms after `0x00`.
    - `0x04`: 🔬 seen on a Link with no reachable mouse. ❓ Meaning assumed to be "no device".
 
-   The Launcher gives up 500 ms after a `0x00` with no `0x01`. That's too short after idle; see [Wake-up delay](#wake-up-delay-).
+   The Launcher gives up 500 ms after a `0x00` with no `0x01`. That's too short after idle; see [Wake-up delay](#wake-up-delay).
 3. `get_feature_report(0x51)` (21 bytes including the ID). The reply starts with `0x51`.
 
 🔬 Without step 2, `get_feature_report` returns the **previous** reply again, so the ready status must be awaited.
 
-### Wake-up delay 🔬
+### Wake-up delay
 
 The **first request after an idle period** is slow. On a Keychron Link `0xD030` with mouse `0xD044` (2026-12-06):
 
@@ -80,7 +80,7 @@ Both the `E4 00` and the `E4 01` acks arrive late, so the receiver or mouse is w
 
 The Launcher's 500 ms limit therefore fails for a once-a-minute poll. Chronos waits **3 s** and retries once. Before every request it discards leftover acks, so a late ack from a timed-out request isn't mistaken for the new answer.
 
-### Info / status: `0x51 [0x06]` ✅🔬
+### Info / status: `0x51 [0x06]`
 
 Request: `51 06 00 … 00` (21 bytes).
 
@@ -103,13 +103,13 @@ Reply (`d` = bytes after `0x51`):
 
 ---
 
-## 8K protocol (usage page `0xFFC1`) ✅
+## 8K protocol (usage page `0xFFC1`)
 
-Not yet confirmed on hardware by Chronos. keychron-tray-rs reports it working with the Ultra-Link 8K and the M6 8K.
+Read from the Keychron Launcher code. Not yet confirmed on hardware by Chronos. keychron-tray-rs reports it working with the Ultra-Link 8K and the M6 8K.
 
 Uses report IDs. Writes are output reports.
 
-### Requests ✅
+### Requests
 
 | Purpose | Write | Reply type |
 |---|---|---|
@@ -118,7 +118,7 @@ Uses report IDs. Writes are output reports.
 
 ❓ `target`: the Launcher sends `0` by default. keychron-tray-rs sends `1` and was tested with the Ultra-Link 8K. Chronos sends `1`.
 
-### Reply `0x02`: device info ✅
+### Reply `0x02`: device info
 
 | Field | Bytes |
 |---|---|
@@ -126,14 +126,14 @@ Uses report IDs. Writes are output reports.
 | Firmware | `d[8]` . `d[7] >> 4` . `d[7] & 0x0F` |
 | Work mode | `d[9] & 0x07` |
 
-### Reply `0x06`: full status ✅
+### Reply `0x06`: full status
 
 | Field | Bytes |
 |---|---|
 | **Battery %** | `d[19] & 0x7F` |
 | **Charging** | `d[19] >> 7` |
 
-### Reply `0xE2`: base status, sent by the device on its own ✅
+### Reply `0xE2`: base status, sent by the device on its own
 
 | Field | Bytes |
 |---|---|
@@ -141,7 +141,7 @@ Uses report IDs. Writes are output reports.
 | **Charging** | `d[3] != 0` |
 | **Battery %** | `d[4]` |
 
-### Reply `0x01` / `0x41`, when `d[2]` ∈ {`0x8C`, `0x8E`} and `d[3] == 1` ✅
+### Reply `0x01` / `0x41`, when `d[2]` ∈ {`0x8C`, `0x8E`} and `d[3] == 1`
 
 | Field | Bytes |
 |---|---|
@@ -150,11 +150,11 @@ Uses report IDs. Writes are output reports.
 
 ---
 
-## 4K / 8K-Nordic protocol (usage page `0xFF0A`) ✅
+## 4K / 8K-Nordic protocol (usage page `0xFF0A`)
 
-Not yet confirmed on hardware. ❓ Chronos assumes this interface has **no report IDs**: the Launcher writes report ID 0, and its parsers read the type from the first data byte.
+Read from the Keychron Launcher code. Not yet confirmed on hardware. ❓ Chronos assumes this interface has **no report IDs**: the Launcher writes report ID 0, and its parsers read the type from the first data byte.
 
-### Status request ("getPower") ✅
+### Status request ("getPower")
 
 64 data bytes, written as report ID `0x00`:
 
@@ -167,7 +167,7 @@ Not yet confirmed on hardware. ❓ Chronos assumes this interface has **no repor
 
 ❓ Chronos doesn't know the work mode up front. It sends `0x01` first, and `0x41` if there's no reply within 500 ms, then remembers whichever worked.
 
-### Reply type `0x01` / `0x41` with `d[3] == 1` ✅
+### Reply type `0x01` / `0x41` with `d[3] == 1`
 
 | Field | Bytes |
 |---|---|
@@ -181,15 +181,15 @@ Pushed status reports with `d[2]` ∈ {`0x8C`, `0x8E`} and `d[3] == 1` use the s
 
 ---
 
-## Trackballs (`v1`, not supported yet) ✅
+## Trackballs (`v1`, not supported yet)
 
-Trackballs (for example the Nape series) use the VIA interface (`0xFF60`/`0x61`) that keyboards also use. Battery request, 32 bytes as report ID 0: `[0xA7, 0x31]` (`KC_USER_CMD_NAPE_GET_BAT_REPORT`). The reply has `d[0] = 0xA7`, `d[1] = 0x31`, battery `d[2]`, status `d[3]`.
+Read from the Keychron Launcher code. Trackballs (for example the Nape series) use the VIA interface (`0xFF60`/`0x61`) that keyboards also use. Battery request, 32 bytes as report ID 0: `[0xA7, 0x31]` (`KC_USER_CMD_NAPE_GET_BAT_REPORT`). The reply has `d[0] = 0xA7`, `d[1] = 0x31`, battery `d[2]`, status `d[3]`.
 
 Chronos does **not** send this yet. `0xA7` is a general Keychron command group on keyboards too, so it must only go to devices known to be trackballs. That needs a product ID list.
 
 ---
 
-## Keyboards (usage page `0xFF60`, usage `0x61`) 🔬
+## Keyboards (usage page `0xFF60`, usage `0x61`)
 
 Confirmed on hardware: Keychron K2 Max ANSI White `0x0A23` with **patched firmware** (see below), through a Keychron Link `0xD030` (firmware `d.3.1`) and on the USB cable.
 
@@ -197,7 +197,7 @@ The same interface exists on the Keychron Link (it forwards to the keyboard) and
 
 32-byte reports **without report IDs**: writes are `[0x00, cmd, 0 …]` (33 bytes), reads return the 32 payload bytes directly. Replies echo the command in `d[0]`. Unknown commands are answered with `d[0] = 0xFF` (VIA "unhandled"). 🔬 Seen for `0xBC` on the Link.
 
-### Keychron Link commands 🔬
+### Keychron Link commands
 
 Answered by the Link itself, not the keyboard.
 
@@ -218,7 +218,7 @@ Answered by the Link itself, not the keyboard.
 
 ❓ A keyboard on its cable answers `B2` with `FF` (BatteryHub). Chronos uses this to tell a Link from a keyboard.
 
-### Battery: `0xA4` `KC_GET_BATTERY` (patched firmware only) 🔬
+### Battery: `0xA4` `KC_GET_BATTERY` (patched firmware only)
 
 Stock Keychron firmware has **no** battery command, and it ignores every raw-HID request that arrives over 2.4 GHz (`WILRESS_RAW_ENABLE` is off). BatteryHub's QMK patch (`k5_max_battery.patch`, origin ldkv/qmk_firmware#1) adds `0xA4` and turns on forwarding. Build and flash steps for Keychron K keyboards: [guides/keyboard_firmware.md](guides/keyboard_firmware.md).
 
@@ -251,7 +251,7 @@ The percentage reads high while charging, because the voltage rises.
 
 The standard VIA command `0x01` (`GET_PROTOCOL_VERSION`) got no reply through the Link with stock keyboard firmware. 🔬
 
-## Open questions ❓
+## Open questions
 
 1. 1K: the reply and ready status when the mouse is switched off or asleep, and the charge-state value while charging.
 2. 8K: whether the mouse sends battery changes on its own, and what the info `target` byte selects.
